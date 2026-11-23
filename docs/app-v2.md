@@ -361,6 +361,7 @@ Classic 分支仍是 `[...slug].vue` 里原来的双右栏结构，只把面包�
 | --- | --- |
 | `pnpm build` | exit 0（23.3 MB / 5.57 MB gzip） |
 | `scripts/acceptance/v2-verify.mjs` | **75/75 PASS** |
+| 生产（`https://liutianle.cn`，v2.4.0 / 容器 `73c78d25cf32`） | **75/75 PASS**（首轮 70/75，5 项全落在 Classic 编辑/草稿时序，见 §12.6 第 6 条；加固等待后复跑全绿） |
 | 16 组合 | `41` 段逐条断言 4 风格 × `dawn/aurora` × `light/dark` = **16/16**，皮肤轴断言改为读 head 内联引导脚本 + 客户端 `dataset.skin`/`.dark` |
 | 热切换 | `42` workbench → editorial → minimal → classic → `[data-app-toggle]`，shells `editorial,minimal,v1,minimal`，四步草稿全保住（`drafts=4/4`） |
 | 滚动保持 | `43` `scrolledTo=843 / restored=900`（重试到 scrollTop≥800 再切，避免内容增长把一次性赋值夹断） |
@@ -379,6 +380,12 @@ PORT=3225 node --env-file=.env scripts/acceptance/preview-boot.mjs    # 不带 -
 GARDEN_BASE=http://127.0.0.1:3225 node scripts/acceptance/v2-verify.mjs
 ```
 
+生产复跑（真实 RTT + 2106 篇库；脚本只发 GET 与本地草稿写入，不改库内容）：
+
+```bash
+GARDEN_BASE=https://liutianle.cn node scripts/acceptance/v2-verify.mjs
+```
+
 ### 12.6 批次二踩坑
 
 1. **`note.tags` 是关系对象**：接口返回 `[{ tag: { name } }]`，直接 `# {{ t }}` 会把整个对象渲染成 JSON。统一走 `app/utils/noteTags.ts` 的 `noteTagNames()` 归一。
@@ -386,3 +393,4 @@ GARDEN_BASE=http://127.0.0.1:3225 node scripts/acceptance/v2-verify.mjs
 3. **对比图里混进浮层**：截图前要按 `button[aria-label="账户菜单"]` 的 `aria-expanded` 判定并关掉账户下拉（`[data-style-option]` 在 `md:hidden` 里仍能被 querySelector 命中，数它不可靠）。
 4. **SSR/客户端首帧不一致**：`useState` 里存「当前篇更新时间」这类只有客户端才知道的值，不能在 setup 里 immediate 写，否则顶栏 hydration mismatch；改为 `onMounted` + `watch` + `onBeforeUnmount` 清空。
 5. **窄屏按钮折行**：C 详情条 `编辑` 在 390px 被挤成两行，`.wb-note-btn` 补 `flex: 0 0 auto; white-space: nowrap`。
+6. **验收脚本对真实 RTT 过敏**（生产首轮 70/75 的唯一原因，不是产品缺陷）：固定 `sleep(400)` 之后立刻数 `getEventListeners(window).keydown`，会在 A 列表还没挂监听时读到 0（`A=0 → Classic=0`）；同理详情页固定等 500ms 后找「编辑」按钮，大库 + 真实网络下首帧还没 render（`进入编辑态=false`，连带 15/17/18 与 C 的 `42` 编辑态全挂）。加固办法：先 `waitForFunction` 等行/正文出现，再「点击 → 轮询」最多 8~10 轮；`[data-wb-edit]` 一段同样改成轮询。加固后生产 **75/75**，本地同版本仍 75/75。

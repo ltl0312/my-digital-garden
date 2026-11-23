@@ -189,10 +189,16 @@ const keydownCount = async () => (await cdp.send('Runtime.evaluate', {
   returnByValue: true
 })).result.value
 await openStyle(page, '/notes?sort=updated', { style: 'v2-minimal' })
-await sleep(400)
-const aKeydown = await keydownCount()
+// A 列表的键盘监听是组件挂载后才挂上的：生产（真实 RTT + 2106 篇库）400ms 常来不及，
+// 先等行渲染出来再计数，最多重试 3 轮，避免把「还没挂」误判成「已解绑」。
+let aKeydown = 0
+for (let i = 0; i < 3 && aKeydown === 0; i++) {
+  await page.waitForFunction(() => document.querySelectorAll('[data-v2-row]').length > 0, { timeout: 30000 }).catch(() => {})
+  await sleep(600)
+  aKeydown = await keydownCount()
+}
 await openStyle(page, '/notes?sort=updated', { style: 'classic' })
-await sleep(400)
+await sleep(800)
 const classicKeydown = await keydownCount()
 const hiddenRows = await page.evaluate(() => ({
   inDom: document.querySelectorAll('[data-v2-row]').length,
@@ -220,11 +226,18 @@ if (!noteHref) {
 } else {
   await openStyle(page, noteHref, { style: 'classic' })
   await sleep(500)
-  const entered = await page.evaluate(() => {
-    const b = Array.from(document.querySelectorAll('button')).find((x) => x.textContent.trim() === '编辑')
-    if (b) { b.click(); return true }
-    return false
-  })
+  // 生产（真实 RTT + 大库）下详情页首帧更慢：先等正文/编辑框出现，再最多 10 次 × 500ms 重试「编辑」
+  await page.waitForFunction(() => !!document.querySelector('[data-shell="v1"] [data-article-body], [data-shell="v1"] article, [data-shell="v1"] textarea'), { timeout: 40000 }).catch(() => {})
+  let entered = false
+  for (let i = 0; i < 10 && !entered; i++) {
+    entered = await page.evaluate(() => {
+      const b = Array.from(document.querySelectorAll('button')).find((x) => x.textContent.trim() === '编辑')
+      if (!b) return false
+      b.click()
+      return true
+    })
+    if (!entered) await sleep(500)
+  }
   await page.waitForFunction(() => !!document.querySelector('textarea'), { timeout: 20000 }).catch(() => {})
   log('14 进入编辑态（Classic）', entered && (await page.evaluate(() => !!document.querySelector('textarea'))))
 
@@ -846,8 +859,15 @@ if (noteHref) {
   const url0 = page.url()
   await page.evaluate(() => { window.__noReload = 'alive' })
   // 进入编辑态并写一段草稿（跨风格必须存活）
-  await page.evaluate(() => document.querySelector('[data-wb-edit]')?.click())
-  await page.waitForSelector('[data-note-editor] textarea', { timeout: 15000 })
+  // 生产下 hydration 比本地慢：等详情动作条挂上，再「点击 → 轮询」最多 8 轮拿到编辑框
+  await page.waitForFunction(() => !!document.querySelector('[data-wb-edit]'), { timeout: 30000 }).catch(() => {})
+  let editOpen = false
+  for (let i = 0; i < 8 && !editOpen; i++) {
+    await page.evaluate(() => document.querySelector('[data-wb-edit]')?.click())
+    await sleep(700)
+    editOpen = await page.evaluate(() => !!document.querySelector('[data-note-editor] textarea'))
+  }
+  if (!editOpen) log('42 进入编辑态（C）', false, 'textarea 未出现')
   const MARK = '【跨风格草稿·' + Date.now().toString(36) + '】'
   await page.click('[data-note-editor] textarea')
   await page.keyboard.type(MARK)
