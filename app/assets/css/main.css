@@ -361,9 +361,36 @@ select optgroup {
   height: max(100%, 44px);
 }
 
-/* 主题切换同步：切换瞬间所有元素过渡统一 0.2s，避免割裂（配合 FOUC 内联脚本） */
-html.theme-switching *,
-html.theme-switching *::before,
-html.theme-switching *::after {
-  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease !important;
+/* 主题切换同步：切换瞬间所有元素过渡统一 0.2s，避免割裂（配合 FOUC 内联脚本）
+   必须放在 `no-preference` 里：本块特异性 (0,1,1) + !important 会压过
+   `@media (prefers-reduced-motion: reduce)` 里那条 `*`(0,0,0) 的降级，
+   否则开了「减少动态效果」的用户每次切换主题都被强制看 0.2s 渐变。 */
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-switching *,
+  html.theme-switching *::before,
+  html.theme-switching *::after {
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease,
+      border-color 0.2s ease,
+      box-shadow 0.2s ease,
+      outline-color 0.2s ease !important;
+  }
+}
+
+/* ========== 材质与对比度补丁（V2 任务 §3.6 四条既有缺陷） ==========
+   ① --surface-glass：Tailwind 3.4 对 `var(--surface)` 不做透明度合成，
+      `bg-surface/90` 实际生成的是不透明面（模糊白开）。这里是真 rgba，
+      给顶栏与底部 TabBar 用，两套皮肤各有一份。
+   ② --growing-ink：GROWING 徽章原用 --growing(#0B6E99) 直接当文字色，
+      在 --surface-3 上只有 4.30:1（低于 4.5）。补一档专供文字的更深青。
+   两条都是"新增变量 + 指定两处消费点"，不改任何既有令牌的值。 */
+:root {
+  --surface-glass: rgba(255, 255, 255, 0.82);
+  --growing-ink: #0A5C80;
+}
+
+.dark {
+  --surface-glass: rgba(17, 21, 30, 0.84);
+  --growing-ink: #5CC4EC;
 }

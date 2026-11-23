@@ -11,98 +11,9 @@ const props = withDefaults(defineProps<{
   variant?: 'rail' | 'sheet'
 }>(), { variant: 'rail' })
 
-// 目录：与 ArticleReader 渲染的标题按出现顺序一一对应（用索引对齐，避免文本匹配差异）
-const toc = computed<{ title: string; level: number }[]>(() => {
-  const html = props.note?.htmlContent
-  if (!html) return []
-  const out: { title: string; level: number }[] = []
-  const re = /<h([23])[^>]*>(.*?)<\/h\1>/g
-  let m: RegExpExecArray | null
-  while ((m = re.exec(html)) !== null) {
-    const title = (m[2] ?? '').replace(/<[^>]+>/g, '').trim()
-    if (title) out.push({ title, level: Number(m[1]) })
-  }
-  return out
-})
-
-const activeIdx = ref(-1)
-const progress = ref(0)
-/** 目录列表容器（用于让活动项跟随滚动） */
-const listEl = ref<HTMLElement | null>(null)
-
-let io: IntersectionObserver | null = null
-let scroller: HTMLElement | null = null
-
-/**
- * 活动项跟随：**目录列表自身也要滚动**。
- *
- * 实测（87 个标题的笔记，正文滚到 60%）：高亮确实从 -1 变到 47、进度环也到 60%，
- * 但列表的 `scrollTop` 恒为 0，活动项已在 437px 高的列表视口**下方 1668px** ——
- * 于是列表可见部分永远不变，用户看到的就是「正文在滚，右边目录不跟着动」。
- *
- * 刻意**不用 `scrollIntoView`**：它会连带滚动所有可滚祖先，正文会被一起带走（页面跳动）。
- * 这里只按差值改 `ul.scrollTop`，影响面严格限制在列表内部。
- * 已经完整可见时直接返回，避免连续滚动时列表来回抖动。
- */
-watch(activeIdx, async (i) => {
-  if (i < 0) return
-  await nextTick()
-  const ul = listEl.value
-  const btn = ul?.querySelectorAll('button')[i] as HTMLElement | undefined
-  if (!ul || !btn) return
-  const ub = ul.getBoundingClientRect()
-  const bb = btn.getBoundingClientRect()
-  if (bb.top >= ub.top && bb.bottom <= ub.bottom) return
-  ul.scrollTop += bb.top < ub.top ? bb.top - ub.top : bb.bottom - ub.bottom
-})
-
-const bind = () => {
-  const root = document.querySelector('[data-scroll-root]') as HTMLElement | null
-  const heads = Array.from(document.querySelectorAll('[data-article-body] h2, [data-article-body] h3')) as HTMLElement[]
-  if (!root || !heads.length) return
-  scroller = root
-
-  const onScroll = () => {
-    const sh = root.scrollHeight - root.clientHeight
-    progress.value = sh > 0 ? Math.min(100, Math.max(0, (root.scrollTop / sh) * 100)) : 0
-  }
-  root.addEventListener('scroll', onScroll, { passive: true })
-  onScroll()
-
-  io = new IntersectionObserver((entries) => {
-    // 取最靠上的一条命中项作为当前项
-    const visible = entries.filter(e => e.isIntersecting)
-    const top = visible[0]
-    if (!top) return
-    const idx = heads.indexOf(top.target as HTMLElement)
-    if (idx >= 0) activeIdx.value = idx
-  }, { root, rootMargin: '-8% 0px -78% 0px', threshold: 0 })
-
-  heads.forEach(h => io!.observe(h))
-
-  onScopeDispose(() => {
-    root.removeEventListener('scroll', onScroll)
-    io?.disconnect()
-    io = null
-  })
-}
-
-onMounted(() => {
-  // 等待 v-html 正文挂载
-  nextTick(bind)
-})
-watch(() => props.note?.slug, () => {
-  activeIdx.value = -1
-  progress.value = 0
-  io?.disconnect()
-  io = null
-  nextTick(bind)
-})
-
-const scrollTo = (i: number) => {
-  const heads = document.querySelectorAll('[data-article-body] h2, [data-article-body] h3')
-  heads[i]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-}
+// 目录逻辑（标题提取 / 滚动高亮 / 阅读进度 / 活动项跟随）统一在 useNoteOutline：
+// A/B/C 三套详情壳的目录载体不同（抽屉 / 贴边抽屉 / 右栏常驻），这里只取数据与行为。
+const { headings: toc, activeIdx, progress, listEl, scrollTo } = useNoteOutline(toRef(props, 'note'))
 
 const meta = computed(() => domainOfSlug(props.note?.slug))
 const mins = computed(() => props.note?.readingTime || Math.max(1, Math.round((props.note?.content?.length || 0) / 400)))
@@ -136,7 +47,7 @@ const dash = computed(() => `${(progress.value / 100) * C} ${C}`)
     </div>
 
     <!-- 目录 -->
-    <nav v-if="toc.length" class="rounded-card border border-line bg-surface p-3.5" aria-label="文章目录">
+    <nav v-if="toc.length" data-toc-nav class="rounded-card border border-line bg-surface p-3.5" aria-label="文章目录">
       <p class="text-ds-xs font-semibold text-ink-3 mb-2 flex items-center gap-1.5">
         <ListTree class="w-3.5 h-3.5" />目录
       </p>

@@ -4,7 +4,25 @@
 import { Link2, Calendar, Clock, ArrowLeft, ArrowRight } from 'lucide-vue-next'
 import { domainOfSlug } from '~/composables/useFacets'
 
-const props = defineProps<{ note: any }>()
+const props = defineProps<{
+  note: any
+  /**
+   * 是否渲染「Garden Vault / a / b / 笔记」路径面包屑。
+   *
+   * Classic 顶栏没有路径，这条面包屑是唯一的定位线索，必须留（默认 true）。
+   * V2 各壳（A/B/C）自己的文档条已经显示同一段路径，再渲染一次就是同屏两行重复，
+   * 因此壳里传 false —— Classic 的观感与字节零变化。
+   */
+  breadcrumb?: boolean
+  /**
+   * 是否渲染本篇自带的「文章头」（成熟度 / 日期 / 时长 / 大标题 / 标签）。
+   *
+   * 默认 true：Classic 与方案 A 的大标题就长在这里。
+   * B（沉浸阅读）在正文之上已经排了「篇头 → 元信息 → 正文」同一条阅读轴，
+   * 再让 ArticleReader 画一次标题就是同屏两个大标题，故 B 传 false。
+   */
+  header?: boolean
+}>()
 
 /**
  * 面包屑带目标地址：每一段目录都指到「该段累积路径」的目录筛选。
@@ -101,7 +119,11 @@ watch(() => props.note?.slug, (s) => { void loadNeighbors(String(s || '')) })
 <template>
   <div class="w-full">
     <!-- 完整路径面包屑（窄屏允许换行）：中间段可点 → 对应目录筛选，末段为当前笔记 -->
-    <nav class="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-mono text-ds-xs text-ink-3 mb-5" aria-label="笔记路径">
+    <nav
+      v-if="props.breadcrumb !== false"
+      class="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-mono text-ds-xs text-ink-3 mb-5"
+      aria-label="笔记路径"
+    >
       <template v-for="(c, i) in crumbs" :key="i">
         <span v-if="i > 0" class="text-ink-3/50">/</span>
         <NuxtLink
@@ -113,8 +135,8 @@ watch(() => props.note?.slug, (s) => { void loadNeighbors(String(s || '')) })
       </template>
     </nav>
 
-    <!-- 文章头 -->
-    <header class="pb-6 mb-8 border-b border-line">
+    <!-- 文章头（壳自己画篇头时传 header=false） -->
+    <header v-if="props.header !== false" class="pb-6 mb-8 border-b border-line">
       <div class="flex flex-wrap items-center gap-2 mb-3">
         <StatusBadge :maturity="note.maturity || 'SEEDLING'" />
         <span class="inline-flex items-center gap-1 text-ds-xs text-ink-3">

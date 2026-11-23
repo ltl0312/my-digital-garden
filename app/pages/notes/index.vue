@@ -3,6 +3,9 @@ import { Search, X, LayoutList, Rows3 } from 'lucide-vue-next'
 
 const route = useRoute()
 const router = useRouter()
+// 版本轴：V2 用 v2/NoteListV2.vue（即时过滤 / 无限滚动 / 键盘 / 多选），
+// V1 保持本文件原有模板与行为。两套都读同一份 useNoteList 数据（首屏不重复请求）。
+const { isV2, isMinimal, isEditorial, isWorkbench } = useAppVersion()
 
 // 触屏长按逐行操作（交付物第 22 屏）；notesRev 在删除后自增，触发下方重新取数
 const { openNoteSheet, notesRev } = useNoteActions()
@@ -107,7 +110,47 @@ useHead({ title: '全部笔记 · 拾光' })
 </script>
 
 <template>
-  <div class="max-w-[880px] mx-auto px-4 sm:px-6 py-8">
+  <!-- V2：交互重构版列表（见 v2/NoteList.vue 顶部注释） -->
+  <V2NoteList
+    v-show="isMinimal"
+    :list="list"
+    :first-load="firstLoad"
+    :refreshing="refreshing"
+    :sort="sort"
+    :q="activeQ"
+    :tag="activeTag"
+    :dir="activeDir"
+    :health="activeHealth"
+    :density="density"
+    @update="updateQuery"
+    @retry="loadNotes"
+  />
+
+  <!-- B：按时间分段的杂志目录（列表数据与 A 共用同一个 useNoteList 实例） -->
+  <EditorialList
+    v-show="isEditorial"
+    :list="list"
+    :first-load="firstLoad"
+    :refreshing="refreshing"
+    :sort="sort"
+    :q="activeQ"
+    :tag="activeTag"
+    :dir="activeDir"
+    :page="page"
+    @update="(patch: Record<string, any>) => updateQuery(patch)"
+    @retry="loadNotes"
+  />
+
+  <!-- C：列表在中栏，由 AppShellWorkbench 持有（换篇不重挂）；本页只放一块待选提示 -->
+  <div v-if="isWorkbench" class="wb-page-hint" data-wb-page-hint>
+    <div class="wb-page-hint-inner">
+      <p class="wb-page-hint-title">从中间列表选一篇</p>
+      <p class="wb-page-hint-sub">单击即时预览，↑ ↓ 或 j k 连续阅览；编辑需要显式点「编辑」。</p>
+    </div>
+  </div>
+
+  <!-- V1：原模板，逐字保留 -->
+  <div v-show="!isV2" class="max-w-[880px] mx-auto px-4 sm:px-6 py-8">
     <header class="mb-6">
       <div class="flex items-baseline justify-between gap-3 mb-4">
         <h1 class="text-ds-2xl font-bold tracking-tight text-ink">全部笔记</h1>

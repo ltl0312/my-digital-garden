@@ -7,6 +7,12 @@ const { actorRole, isRoot, canManage, canCreateRole, canToggleKey, canDeleteKey,
 const toast = useToast()
 const { confirm } = useConfirm()
 
+// 外观：皮肤轴（dawn/aurora）× 明暗轴（.dark）× 界面版本轴（v1/v2）三者正交，
+// 这里是第四个入口（其余三处：图标栏星星按钮、顶栏胶囊、移动端用户菜单）。
+const { skin, skinMeta, setSkin } = useSkin()
+const { isDark, toggleTheme } = useTheme()
+const { appVersion, appVersionMeta, setAppVersion } = useAppVersion()
+
 interface KeyRow {
   id: string
   label: string | null
@@ -557,6 +563,58 @@ useHead({ title: '管理后台 · 拾光' })
       </div>
     </section>
 
+    <!-- 外观：皮肤 / 明暗 / 界面版本（四个主题入口之一，两版骨架都在） -->
+    <section class="mb-6 rounded-card border border-line bg-surface p-5" data-admin-appearance>
+      <h2 class="text-ds-lg font-semibold text-ink mb-4 flex items-center gap-2">
+        <Sparkles class="w-4 h-4 text-accent-text" />外观
+      </h2>
+
+      <div class="space-y-4">
+        <!-- 皮肤 -->
+        <div>
+          <p class="text-ds-xs text-ink-3 mb-2">界面主题</p>
+          <div class="grid gap-2 sm:grid-cols-2">
+            <button
+              v-for="m in skinMeta"
+              :key="m.id"
+              class="text-left px-3.5 py-3 rounded-card border transition-colors duration-micro"
+              :class="skin === m.id ? 'border-accent bg-[var(--accent-soft)]' : 'border-line hover:bg-surface-2'"
+              :aria-pressed="skin === m.id"
+              :data-skin-option="m.id"
+              @click="setSkin(m.id)"
+            >
+              <span class="flex items-center gap-2">
+                <span class="text-ds-sm font-semibold" :class="skin === m.id ? 'text-accent-text' : 'text-ink'">{{ m.label }}</span>
+                <Check v-if="skin === m.id" class="w-3.5 h-3.5 text-accent-text" />
+              </span>
+              <span class="block text-ds-xs text-ink-3 mt-1">{{ m.hint }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 界面风格：当前交付 Classic 与 A · 极简；后续风格未发布，不进入选项。 -->
+        <div>
+          <p class="text-ds-xs text-ink-3 mb-2">界面风格</p>
+          <AppStyleSelector />
+          <p class="mt-2 text-ds-xs text-ink-3 leading-summary">可在 Classic 与 A · 极简之间切换；当前路由保持不变。</p>
+        </div>
+
+        <!-- 明暗 -->
+        <div class="flex items-center justify-between gap-3 pt-3 border-t border-line">
+          <div>
+            <p class="text-ds-sm text-ink">明暗</p>
+            <p class="text-ds-xs text-ink-3 mt-0.5">当前：{{ isDark ? '暗色' : '亮色' }}（两套皮肤各有自己的亮暗令牌）</p>
+          </div>
+          <button
+            class="h-9 px-3 rounded-pill border border-line text-ds-sm text-ink-2 hover:bg-surface-2 transition-colors duration-micro"
+            :aria-pressed="isDark"
+            data-admin-theme-toggle
+            @click="toggleTheme()"
+          >切换到{{ isDark ? '亮色' : '暗色' }}</button>
+        </div>
+      </div>
+    </section>
+
     <!-- 密钥管理：同一路由三种形态（spec 8.3） -->
     <template v-if="canManage">
       <section class="mb-6 rounded-card border border-line bg-surface p-5">
@@ -692,7 +750,7 @@ useHead({ title: '管理后台 · 拾光' })
                   @click="toggleKey(k)"
                 >
                   <span
-                    class="absolute top-[2px] w-[16px] h-[16px] rounded-full bg-white shadow-ds1 transition-[left] duration-base ease-dawn"
+                    class="absolute top-[2px] w-[16px] h-[16px] rounded-full bg-[var(--surface)] ring-1 ring-[var(--line-strong)] shadow-ds1 transition-[left] duration-base ease-dawn"
                     :style="{ left: k.isActive ? '19px' : '2px' }"
                   ></span>
                 </button>
@@ -790,7 +848,7 @@ useHead({ title: '管理后台 · 拾光' })
                     @click="toggleKey(k)"
                   >
                     <span
-                      class="absolute top-[2px] w-[16px] h-[16px] rounded-full bg-white shadow-ds1 transition-[left] duration-base ease-dawn"
+                      class="absolute top-[2px] w-[16px] h-[16px] rounded-full bg-[var(--surface)] ring-1 ring-[var(--line-strong)] shadow-ds1 transition-[left] duration-base ease-dawn"
                       :style="{ left: k.isActive ? '19px' : '2px' }"
                     ></span>
                   </button>
@@ -1039,7 +1097,7 @@ useHead({ title: '管理后台 · 拾光' })
             @click="toggleAi"
           >
             <span
-              class="absolute top-[2px] w-[16px] h-[16px] rounded-full bg-white shadow-ds1 transition-[left] duration-base ease-dawn"
+              class="absolute top-[2px] w-[16px] h-[16px] rounded-full bg-[var(--surface)] ring-1 ring-[var(--line-strong)] shadow-ds1 transition-[left] duration-base ease-dawn"
               :style="{ left: aiForm.enabled ? '19px' : '2px' }"
             ></span>
           </button>

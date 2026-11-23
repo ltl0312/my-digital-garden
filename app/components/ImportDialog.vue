@@ -441,7 +441,7 @@ const statusMeta = {
             </button>
             <button
               v-if="!result"
-              class="flex-1 sm:flex-none px-4 py-2 rounded-ctl text-xs font-semibold text-white bg-accent shadow-lg shadow-accent/20 disabled:opacity-40 disabled:cursor-not-allowed"
+              class="flex-1 sm:flex-none px-4 py-2 rounded-ctl text-xs font-semibold bg-accent text-[var(--accent-ink)] shadow-lg shadow-accent/20 disabled:opacity-40 disabled:cursor-not-allowed"
               :disabled="!canImport"
               :title="blocked ? '存在阻止项：' + check.blocks.map(b => b.title).join('；') : ''"
               @click="startImport"

@@ -19,10 +19,15 @@ export const PROJECT_ROOT = resolve(here, '../..')
 // 解析 .env.acceptance（KEY=VALUE，# 开头为注释）；已存在的进程环境变量优先
 const dotenv = {}
 try {
-  for (const line of readFileSync(resolve(PROJECT_ROOT, '.env.acceptance'), 'utf-8').split(/\r?\n/)) {
+  const content = readFileSync(resolve(PROJECT_ROOT, '.env.acceptance'), 'utf-8')
+  for (const line of content.split(String.fromCharCode(10))) {
     if (line.trim().startsWith('#')) continue
-    const m = /^\s*([A-Za-z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line)
-    if (m) dotenv[m[1]] = m[2].replace(/^["']|["']$/g, '')
+    const separator = line.indexOf('=')
+    if (separator < 0) continue
+    const key = line.slice(0, separator).trim()
+    if (!key || !/^[A-Za-z0-9_]+$/.test(key)) continue
+    const value = line.slice(separator + 1).trim().replace(/^["']|["']$/g, '')
+    dotenv[key] = value
   }
 } catch {
   /* 文件不存在 → 只用进程环境变量 */

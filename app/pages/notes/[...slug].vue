@@ -27,6 +27,12 @@ const router = useRouter()
 const note = ref<any>(null)
 const error = ref<any>(null)
 
+// ── V2 专属行为（V1 分支逐字不变）─────────────────────────────
+// 换篇时保留上一屏正文，另给一条 2px 进度条：V1 是"清空 → 等 → 出现"（整块空白闪），
+// V2 是"旧正文留着 → 新正文原地换掉"。只在 isV2 时生效。
+const { isV2, isMinimal, isEditorial, isWorkbench } = useAppVersion()
+const loadingNext = ref(false)
+
 const loadNote = async () => {
   try {
     note.value = await requestFetch(`/api/notes/${encodedSlug.value}`)
@@ -42,67 +48,27 @@ const loadNote = async () => {
 // SSR 初始数据
 await loadNote()
 
-const editing = ref(false)
-const draft = ref('')
-
-// 保存状态机（取代原先的 saving 布尔）：一次 PUT 定输赢，失败也分得清是哪一种。
-// 字面量与 app/components/SaveState.vue 导出的 SaveStatus 逐字一致（结构相同即可赋值）。
-type SaveStatus = 'idle' | 'saving' | 'queued' | 'saved' | 'timeout' | 'conflict'
-const saveStatus = ref<SaveStatus>('idle')
-/** 最近一次成功写入的时刻：响应的 updatedAt，拿不到就用本地时刻 */
-const savedAt = ref('')
-/** 409 三选一对话框 */
-const conflictOpen = ref(false)
-/** 顶部「已恢复上次未保存的编辑」提示 */
-const draftRestored = ref(false)
-const busy = computed(() => saveStatus.value === 'saving')
-const draftStore = useDraft()
-
-// 编辑态同步到全局：手机端底部 TabBar 在编辑态需让位给编辑器底部操作条
-// （交付物 §5 ⑤ / 第 05 屏 —— 编辑态没有底部导航）。离开页面时复位，
-// 否则返回列表页后 TabBar 会一直缺失。
-const editorOpen = useState<boolean>('shell-editor-open', () => false)
-watch(editing, (v) => { editorOpen.value = v }, { immediate: true })
-onBeforeUnmount(() => { editorOpen.value = false })
-
-// ── 未保存修改的判定与草稿恢复 ────────────────────────────────
-// 只算「编辑态 + 与正文不同」：退出编辑后 draft 仍留着最后内容，那不算未保存。
-const isDirty = computed(() => editing.value && draft.value !== (note.value?.content ?? ''))
-
-/** 恢复本地草稿：命中且与正文不同才恢复，并直接进编辑态（只恢复不编辑等于没恢复） */
-const restoreDraft = (): boolean => {
-  if (!note.value) return false
-  const rec = draftStore.read(slug.value)
-  if (!rec) return false
-  if (rec.content === (note.value.content ?? '')) { draftStore.clear(slug.value); return false }
-  draft.value = rec.content
-  editing.value = true
-  draftRestored.value = true
-  return true
-}
-
-/** 顶部提示条上的「丢弃」：清 key、回到磁盘正文、退出编辑态 */
-const discardRestored = () => {
-  draftStore.clear(slug.value)
-  draft.value = note.value?.content ?? ''
-  editing.value = false
-  draftRestored.value = false
-  saveStatus.value = 'idle'
-}
+// ── 编辑状态机 ────────────────────────────────────────────────
+// 一次 PUT 定输赢、防抖落草稿、409 三选一、换壳/换篇保住输入 —— 全部收在 useNoteEditor，
+// 页面只保留「取数 + 路由拦截 + 把 ref 交给当前壳」。A/B/C 共用这一份语义。
+const editor = useNoteEditor({
+  note,
+  slug,
+  encodedSlug,
+  keepPreviousOnSwitch: () => isV2.value,
+  canResumeDraft: () => !error.value
+})
+const {
+  editing, draft, saveStatus, savedAt, conflictOpen, draftRestored, busy, isDirty,
+  draftChars, draftMinutes, draftStore,
+  restoreDraft, discardRestored, resetForSlug: resetEditorState, startEdit, cancelEdit, saveNote,
+  conflictOverwrite, conflictDiscard, conflictCancel
+} = editor
 
 const encodeSlugPath = (s: string) => s.split('/').map(encodeURIComponent).join('/')
 
-/** 切篇 / 重试前的状态复位：旧正文、旧状态、旧草稿提示一律不带进下一篇 */
-const resetForSlug = () => {
-  editing.value = false
-  draft.value = ''
-  draftRestored.value = false
-  conflictOpen.value = false
-  saveStatus.value = 'idle'
-  savedAt.value = ''
-  note.value = null
-  error.value = null
-}
+/** 切篇 / 重试前的复位：编辑器状态（含 V2 保留上一屏正文的策略）+ 页内错误态 */
+const resetForSlug = () => { resetEditorState(); error.value = null }
 
 // 路由回退会让 slug 再变一次；用这个标志跳过一次守卫，
 // 免得拿撤销后的路由再问用户一遍「要不要放弃」。
@@ -130,7 +96,12 @@ watch(slug, async (_next, prev) => {
     draftStore.flush(prev, draft.value)
   }
   resetForSlug()
-  await loadNote()
+  loadingNext.value = true
+  try {
+    await loadNote()
+  } finally {
+    loadingNext.value = false
+  }
   if (!error.value) restoreDraft()
 })
 
@@ -143,211 +114,11 @@ if (error.value && !import.meta.client) {
   })
 }
 
-const startEdit = () => {
-  draftRestored.value = false
-  // 有本地草稿就先恢复：直接覆盖成磁盘正文等于悄悄丢掉上次的输入
-  if (restoreDraft()) return
-  draft.value = note.value?.content || ''
-  editing.value = true
-}
-
-const cancelEdit = async () => {
-  if (isDirty.value) {
-    const ok = await confirm({
-      title: '放弃未保存的修改？',
-      message: '这次修改还没有保存，放弃后无法找回（这篇笔记的本地草稿也会一并清除）。',
-      detail: `${slug.value}.md`,
-      confirmText: '放弃修改',
-      cancelText: '继续编辑',
-      danger: true
-    })
-    if (!ok) return
-  }
-  draftStore.clear(slug.value)
-  draft.value = note.value?.content ?? ''
-  draftRestored.value = false
-  editing.value = false
-  saveStatus.value = 'idle'
-}
-
 /** 页内错误态的重试：只重取当前这篇，不动其它状态 */
 const retryLoad = async () => {
   await loadNote()
   if (!error.value) restoreDraft()
 }
-
-// 编辑态底部工具栏：字数与预估阅读时长（spec 5.4）
-const draftChars = computed(() => draft.value.replace(/\s/g, '').length)
-const draftMinutes = computed(() => Math.max(1, Math.round(draft.value.length / 400)))
-
-// ── 保存：一次 PUT 定输赢 ─────────────────────────────────────
-// 旧实现 PUT 后每 500ms 轮询 GET 比对 updatedAt、最长 10s，超时就报「同步稍慢」：
-// 但服务端在内容没变时**本来就会跳过重渲染**（不写库、updatedAt 不变），
-// 于是「打开编辑器不动就点保存」必然空等 10 秒再弹一句假故障。现在只发一次写请求，
-// 15s 只用于兜住真的挂死的请求。
-const SAVE_TIMEOUT_MS = 15_000
-let saveAbort: AbortController | null = null
-let settleTimer: ReturnType<typeof setTimeout> | null = null
-
-const isAbortError = (e: any) => e?.name === 'AbortError' || e?.cause?.name === 'AbortError'
-
-const isConflictError = (e: any) => {
-  const status = e?.statusCode ?? e?.status ?? e?.response?.status
-  const code = e?.data?.code ?? e?.response?._data?.code
-  return status === 409 && code === 'NOTE_CONFLICT'
-}
-
-/** 写入成功后的本地收敛：把细节交给服务端返回的 version/updatedAt，不再靠轮询猜 */
-const applySaved = (res: any) => {
-  const at = typeof res?.updatedAt === 'string' ? res.updatedAt : new Date().toISOString()
-  // 服务端回了 version 或 updatedAt（或显式 synced）才算「已入库」；只回 {ok:true} 说明
-  // 文件写完了、watcher 还没跟上 —— 那是 queued，不是失败
-  const synced = !!res && (res.version !== undefined || res.updatedAt !== undefined || res.synced === true)
-  note.value = {
-    ...note.value,
-    content: draft.value,
-    updatedAt: at,
-    ...(res?.version !== undefined ? { version: res.version } : {})
-  }
-  savedAt.value = at
-  draftStore.clear(slug.value)
-  draftRestored.value = false
-  editing.value = false
-  saveStatus.value = synced ? 'saved' : 'queued'
-  toast.success(synced ? '已保存' : '已写入 vault，等待入库')
-  if (!synced) settleQueued()
-}
-
-/** 入库滞后时补取一次（**一次性**，不是轮询）：补不到就停在 queued —— 文件已在 vault 里 */
-const settleQueued = () => {
-  if (settleTimer) clearTimeout(settleTimer)
-  const atSlug = encodedSlug.value
-  settleTimer = setTimeout(async () => {
-    settleTimer = null
-    try {
-      const fresh = await requestFetch<any>(`/api/notes/${atSlug}`)
-      if (!fresh || encodedSlug.value !== atSlug) return
-      if (fresh.content !== (note.value?.content ?? '')) return
-      note.value = fresh
-      savedAt.value = typeof fresh.updatedAt === 'string' ? fresh.updatedAt : savedAt.value
-      saveStatus.value = 'saved'
-    } catch { /* 入库慢不代表写失败：保持 queued 文案，不打扰用户 */ }
-  }, 1200)
-}
-
-const saveNote = async (opts: { forceOverwrite?: boolean } = {}) => {
-  if (!note.value) return
-  // 空保存短路：内容没变就不发请求（服务端也会跳过重渲染，请求本身就是噪声）
-  if (!opts.forceOverwrite && draft.value === (note.value.content ?? '')) {
-    toast.success('内容无变更')
-    saveStatus.value = 'idle'
-    return
-  }
-
-  saveAbort?.abort()
-  const ctrl = new AbortController()
-  saveAbort = ctrl
-  const timer = setTimeout(() => ctrl.abort(), SAVE_TIMEOUT_MS)
-  saveStatus.value = 'saving'
-  try {
-    // baseVersion = 详情响应里的 version；拿不到就不带（服务端按无版本处理，保持兼容）
-    const base = opts.forceOverwrite ? undefined : note.value?.version
-    const res = await $fetch<any>(`/api/vault/notes/${encodedSlug.value}`, {
-      method: 'PUT',
-      body: base === undefined || base === null
-        ? { content: draft.value }
-        : { content: draft.value, baseVersion: base },
-      signal: ctrl.signal
-    })
-    applySaved(res)
-  } catch (e: any) {
-    if (isAbortError(e)) {
-      // 超时不是「肯定没写进去」：请求可能已到服务端，所以给「重试」而不是「重新加载」
-      saveStatus.value = 'timeout'
-      toast.error('写入超时，可重试')
-      return
-    }
-    if (isConflictError(e)) {
-      saveStatus.value = 'conflict'
-      conflictOpen.value = true
-      return
-    }
-    saveStatus.value = 'idle'
-    toast.error(e?.data?.message || '保存失败')
-  } finally {
-    clearTimeout(timer)
-    if (saveAbort === ctrl) saveAbort = null
-  }
-}
-
-// ── 409：覆盖磁盘 / 放弃我的修改 / 取消 ──────────────────────
-const conflictOverwrite = async () => {
-  conflictOpen.value = false
-  await saveNote({ forceOverwrite: true })
-  if (saveStatus.value !== 'saved' && saveStatus.value !== 'queued') return
-  // 覆盖成功后必须把 baseVersion 重新对齐，否则下一次保存还拿旧版本再撞一次 409
-  if (note.value?.version !== undefined) return
-  try {
-    const fresh = await requestFetch<any>(`/api/notes/${encodedSlug.value}`)
-    if (fresh && note.value) {
-      // 只取 version：正文以刚写下去的内容为准，不能被滞后的 DB 结果倒灌
-      note.value = { ...note.value, version: fresh.version }
-    }
-  } catch { /* 拿不到就等下次进页面再对齐 */ }
-}
-
-const conflictDiscard = async () => {
-  conflictOpen.value = false
-  try {
-    const fresh = await requestFetch<any>(`/api/notes/${encodedSlug.value}`)
-    note.value = fresh
-    draft.value = fresh?.content ?? ''
-  } catch (e: any) {
-    toast.error(e?.data?.message || '重新读取失败')
-    return
-  }
-  draftStore.clear(slug.value)
-  draftRestored.value = false
-  saveStatus.value = 'idle'
-  toast.warn('已放弃本地修改，载入磁盘最新内容')
-}
-
-// 取消：什么都不动 —— 保持编辑态、保住草稿，状态条停在 conflict 提醒用户还有冲突未决
-const conflictCancel = () => {
-  conflictOpen.value = false
-}
-
-// ── 草稿落盘（800ms 防抖在 useDraft 里） ─────────────────────
-// 只在编辑态写：非编辑态下 draft 是上一次编辑的残留，写下去会把磁盘上的真草稿覆盖成旧内容
-watch(draft, (v) => {
-  if (!editing.value) return
-  if (v === (note.value?.content ?? '')) return
-  draftStore.write(slug.value, v)
-}, { flush: 'post' })
-
-// ── 浏览器级离开拦截（client-only） ──────────────────────────
-// 单页路由切篇由 watch(slug) 拦；这里的 beforeunload 只管关标签页 / 刷新 / 外链跳转。
-const onBeforeUnload = (e: BeforeUnloadEvent) => {
-  if (!isDirty.value) return
-  // 兜住最后 <800ms 的输入：用户可能马上选「离开」
-  draftStore.flush(slug.value, draft.value)
-  e.preventDefault()
-  e.returnValue = ''
-}
-
-onMounted(() => {
-  window.addEventListener('beforeunload', onBeforeUnload)
-  // 进页面即恢复：SSR 首帧只有正文，本地草稿只能在客户端读
-  if (note.value) restoreDraft()
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('beforeunload', onBeforeUnload)
-  if (settleTimer) clearTimeout(settleTimer)
-  saveAbort?.abort()
-  // 跳到别的页面（不是切篇）：草稿只活在内存里，先落盘再走
-  if (isDirty.value) draftStore.flush(slug.value, draft.value)
-})
 
 const removeNote = async () => {
   const ok = await confirm({
@@ -504,10 +275,10 @@ useHead({
 </script>
 
 <template>
-  <div class="max-w-[1060px] mx-auto px-4 sm:px-6 py-6 sm:py-8">
+  <div>
     <!-- 顶栏动作（手机 <640，交付物第 04 / 05 屏）：Teleport 到布局顶栏的插槽。
          等布局挂载完成后再渲染 —— 目标节点不在 DOM 时 Vue 会告警并丢弃内容。 -->
-    <ClientOnly>
+    <ClientOnly v-if="!isV2">
       <Teleport v-if="headerActionsReady" to="#shell-header-actions">
         <template v-if="editing">
           <button
@@ -538,6 +309,82 @@ useHead({
       </Teleport>
     </ClientOnly>
 
+    <!-- 方案 A（v2-minimal）：单一居中阅读列 720px，大纲/属性走按需抽屉。
+         动作条在列内（文档工具条），所以上面那个 Teleport 槽位在 A 下不渲染。 -->
+    <V2NoteDetail
+      v-if="isMinimal"
+      v-model:draft="draft"
+      :note="note"
+      :error="error"
+      :editing="editing"
+      :draft-restored="draftRestored"
+      :save-status="saveStatus"
+      :saved-at="savedAt"
+      :loading-next="loadingNext"
+      :busy="busy"
+      :can-manage="canManage"
+      :menu-items="menuItems"
+      :backlinks="note?.incoming?.length || 0"
+      @edit="startEdit"
+      @cancel="cancelEdit"
+      @save="saveNote()"
+      @retry-save="saveNote()"
+      @retry-load="retryLoad"
+      @discard-restored="discardRestored"
+      @outline="tocOpen = true"
+      @select="onMenuSelect"
+    />
+
+    <!-- 方案 B（v2-editorial）：篇头 → 元信息 → 正文同轴；目录是篇头下方的内联折叠块 -->
+    <EditorialNote
+      v-else-if="isEditorial"
+      v-model:draft="draft"
+      :note="note"
+      :error="error"
+      :editing="editing"
+      :draft-restored="draftRestored"
+      :save-status="saveStatus"
+      :saved-at="savedAt"
+      :loading-next="loadingNext"
+      :busy="busy"
+      :can-manage="canManage"
+      :menu-items="menuItems"
+      :backlinks="note?.incoming?.length || 0"
+      @edit="startEdit"
+      @cancel="cancelEdit"
+      @save="saveNote()"
+      @retry-save="saveNote()"
+      @retry-load="retryLoad"
+      @discard-restored="discardRestored"
+      @select="onMenuSelect"
+    />
+
+    <!-- 方案 C（v2-workbench）：右栏紧凑预览，列表由骨架持有（中栏），这里只管这一篇 -->
+    <WorkbenchNote
+      v-else-if="isWorkbench"
+      v-model:draft="draft"
+      :note="note"
+      :error="error"
+      :editing="editing"
+      :draft-restored="draftRestored"
+      :save-status="saveStatus"
+      :saved-at="savedAt"
+      :loading-next="loadingNext"
+      :busy="busy"
+      :can-manage="canManage"
+      :menu-items="menuItems"
+      :backlinks="note?.incoming?.length || 0"
+      @edit="startEdit"
+      @cancel="cancelEdit"
+      @save="saveNote()"
+      @retry-save="saveNote()"
+      @retry-load="retryLoad"
+      @discard-restored="discardRestored"
+      @outline="tocOpen = true"
+      @select="onMenuSelect"
+    />
+
+    <div v-else class="max-w-[1060px] mx-auto px-4 sm:px-6 py-6 sm:py-8">
     <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_236px] xl:gap-8">
       <!-- 正文列 -->
       <div class="min-w-0 max-w-measure w-full mx-auto xl:mx-0">
@@ -607,6 +454,15 @@ useHead({
           </p>
         </div>
 
+        <!-- V2 换篇进度：旧正文不撤，只在顶部给一条 2px 指示 -->
+        <div
+          v-if="loadingNext"
+          data-v2-progress
+          class="sticky top-0 z-20 mb-2 h-[2px] overflow-hidden rounded-full bg-[var(--accent-soft)]"
+        >
+          <div class="h-full w-1/3 bg-accent v2-progress-bar"></div>
+        </div>
+
         <!-- 保存状态条：一行的位置说清「写没写进去、要不要重试、是不是被别处改过」 -->
         <SaveState
           v-if="editing || saveStatus !== 'idle'"
@@ -644,6 +500,7 @@ useHead({
       <div v-if="note && !editing" class="hidden xl:block">
         <TocRail :note="note" :backlinks="note.incoming?.length || 0" />
       </div>
+    </div>
     </div>
 
     <!-- 标签与成熟度编辑（「更多操作 → 标签与成熟度」） -->

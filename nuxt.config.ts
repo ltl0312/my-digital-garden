@@ -18,13 +18,19 @@ export default defineNuxtConfig({
       ],
       script: [
         {
-          // FOUC 防护：body 渲染前同步应用主题（与 useTheme 判定逻辑一致）
-          innerHTML: `(function(){try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark')}}catch(e){}})()`,
+          // FOUC 防护：body 渲染前同步应用「明暗 + 皮肤」两条轴。
+          // 两处判定必须与 useTheme.ts / useSkin.ts 同源同白名单，否则冷启动会先闪一帧旧皮肤：
+          //   theme → 'dark' | 'light'（缺省跟随系统 prefers-color-scheme）
+          //   skin  → 'dawn' | 'aurora'（缺省/脏值一律 dawn，与 normalizeSkin 一致）
+          innerHTML: `(function(){try{var d=document.documentElement,t=localStorage.getItem('theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches)){d.classList.add('dark')}var s=localStorage.getItem('garden-skin');if(s==='aurora'||s==='dawn'){d.setAttribute('data-skin',s)}}catch(e){}})()`, 
         },
       ],
     },
   },
-  css: ['~/assets/css/main.css', 'katex/dist/katex.min.css'],
+  // skin-aurora.css 必须排在 main.css 之后：它只写 html[data-skin="aurora"] 规则，
+  // 特异性(0,2,1 / 0,1,1)足以压过 main.css 的 :root 与 .dark(0,1,0)，
+  // 但它内部同属性竞争时依赖"后出现者胜"，放在最后可以覆盖 katex 等第三方样式。
+  css: ['~/assets/css/main.css', 'katex/dist/katex.min.css', '~/assets/css/skin-aurora.css', '~/assets/css/app-v2.css'],
   postcss: {
     plugins: {
       tailwindcss: {},

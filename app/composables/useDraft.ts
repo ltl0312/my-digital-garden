@@ -45,6 +45,16 @@ const cancelTimer = (key: string) => {
   }
 }
 
+/**
+ * 切版暂存（只在内存里活一次切换的时间）。
+ *
+ * 为什么不能只靠 localStorage：切版会把页面组件整棵重挂，新实例读草稿时要重新
+ * 拿一遍登录身份拼 key，时机稍差就拼成 'anon' 而对不上；而且恢复还要等笔记数据回来。
+ * 把「刚刷下去的那份内容」先放共享 state 里，切过去按 slug 直接取，跟存储和时序都无关。
+ */
+const pendingDraftState = () =>
+  useState<{ slug: string; content: string } | null>('draft-pending', () => null)
+
 export const useDraft = () => {
   const { me } = useAuth()
 
@@ -110,5 +120,18 @@ export const useDraft = () => {
     } catch { /* 同上 */ }
   }
 
-  return { read, write, flush, clear, keyOf }
+  /** 记下「切换前最后一次输入」，供新骨架按 slug 取用 */
+  const stash = (slug: string, content: string) => {
+    pendingDraftState().value = { slug, content }
+  }
+
+  /** 取用后立即清空：同一份草稿只应被恢复一次 */
+  const take = (slug: string): string | null => {
+    const p = pendingDraftState().value
+    if (!p || p.slug !== slug) return null
+    pendingDraftState().value = null
+    return p.content
+  }
+
+  return { read, write, flush, clear, keyOf, stash, take }
 }

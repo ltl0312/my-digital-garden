@@ -50,6 +50,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (!me) {
     return navigateTo(`/login?redirect=${encodeURIComponent(to.fullPath)}`)
   }
+  // Publish request-scoped identity before layout setup so account-bound SSR preferences
+  // can be resolved on the first render without waiting for a second /api/auth/me fetch.
+  useState<string | null>('auth-owner-id', () => null).value = me.id || null
   // 阶段 B（spec 8.3）：/admin 不再做角色重定向——同一路由三形态由页面自身呈现，
   // user 访问 /admin 看到「我的密钥 + 无权限页」；写操作的权限由服务端二维校验兜底。
 })

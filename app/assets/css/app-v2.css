@@ -1,0 +1,100 @@
+/* =============================================================================
+   app-v2.css —— 只服务 V2 骨架（html[data-app="v2"]）
+   =============================================================================
+   纪律（与 skin-aurora.css 同一条）：
+     · 这里**不定义任何颜色/圆角/字体令牌**。V2 的主视觉完全复用 main.css 的 DAWN 令牌
+       与 skin-aurora.css 的 AURORA 令牌 —— 所以 V2 在「经典 / 流光」「亮 / 暗」四态下
+       都是成立的，皮肤轴与版本轴互不干扰。
+     · 每条规则都必须以 html[data-app="v2"] 开头。V1 的 HTML 上 data-app="v1"，
+       一条都命中不到，旧版像素与行为保持原样。
+     · 只写「三套 V2 风格共用」的结构层：顶栏玻璃、主区进出场、进度条、多选浮条。
+       各风格自己的圆角/间距/宽度令牌写在各自根组件（AppShellMinimal / 未来的 B、C）里 ——
+       风格差异必须来自结构与排版，不能靠改色值。
+
+   层级说明：V2 骨架里 main[data-scroll-root] 仍是唯一滚动容器（与 V1 同一契约），
+   目录树抽屉与阅读列各自内部滚动，互不嵌套。
+   ============================================================================= */
+
+/* ---- 顶栏玻璃：V1 的 bg-surface/90 因为 Tailwind 对 var() 颜色不做透明度合成而失效，
+        V2 直接写 color-mix，读起来就是"半透明 + 背景模糊"。
+        有 --glass（流光皮肤定义的真 rgba）时优先用它。
+        玻璃必须挂在 ::before 独立图层上，而不是 header 自身：模糊一旦挂在容器上，
+        容器内每次重绘（OmniBar 每按一个键都在重绘）都会让浏览器重算整条顶栏的背景模糊。 */
+html[data-app="v2"] .minimal-header {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+html[data-app="v2"] .minimal-header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--glass, color-mix(in srgb, var(--surface) 88%, transparent));
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  backdrop-filter: blur(16px) saturate(1.6);
+}
+
+/* 不支持 backdrop-filter 时退回不透明面，避免"文字压在正文上" */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html[data-app="v2"] .minimal-header::before {
+    background: var(--surface);
+  }
+}
+
+/* ---- 主区进出场：路由切换时内容轻微上行淡入 -------------------------------
+   只作用于 main 的直接子节点（= 页面根组件），不会传染到页面内部的动画。 */
+html[data-app="v2"] main[data-scroll-root] > * {
+  animation: v2-page-in 220ms var(--ease) both;
+}
+
+@keyframes v2-page-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---- 换篇进度条：换篇时旧正文留着，只在顶部给一条 2px 流动指示 ---------- */
+html[data-app="v2"] .v2-progress-bar {
+  animation: v2-progress-slide 1100ms var(--ease) infinite;
+}
+
+@keyframes v2-progress-slide {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+
+/* ---- 多选浮动条：宽度随内容，窄屏不溢出 ---------------------------------- */
+@media (max-width: 480px) {
+  html[data-app="v2"] [data-v2-selection] {
+    left: 12px;
+    right: 12px;
+    transform: none;
+  }
+}
+
+/* ---- 降低动效：系统开启 reduce 时取消进出场、流动指示与平滑滚动 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html[data-app="v2"] main[data-scroll-root] > * {
+    animation: none !important;
+  }
+  html[data-app="v2"] main[data-scroll-root],
+  html[data-app="v2"] .app-shell-minimal * {
+    scroll-behavior: auto !important;
+  }
+  html[data-app="v2"] .v2-progress-bar {
+    animation: none !important;
+    width: 100% !important;
+  }
+}
+
+/* ---- 打印：顶栏 / 目录树 / 动作条都不进纸，只留正文 ---------------------- */
+@media print {
+  html[data-app="v2"] .minimal-header,
+  html[data-app="v2"] .minimal-rail,
+  html[data-app="v2"] .minimal-tree,
+  html[data-app="v2"] .v2-doc-bar,
+  html[data-app="v2"] [data-v2-selection] {
+    display: none !important;
+  }
+}

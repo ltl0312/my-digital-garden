@@ -29,8 +29,8 @@ onBeforeUnmount(() => cancelPending())
         @click="settle(false)"
       >{{ o?.cancelText || '取消' }}</button>
       <button
-        class="px-3.5 py-2 rounded-ctl text-ds-sm font-semibold text-white transition-opacity duration-micro"
-        :class="o?.danger ? 'bg-danger hover:opacity-90' : 'bg-accent text-[var(--accent-ink)] hover:opacity-90'"
+        class="px-3.5 py-2 rounded-ctl text-ds-sm font-semibold transition-opacity duration-micro"
+        :class="o?.danger ? 'bg-danger text-white hover:opacity-90' : 'bg-accent text-[var(--accent-ink)] hover:opacity-90'"
         @click="settle(true)"
       >{{ o?.confirmText || '确认' }}</button>
     </template>

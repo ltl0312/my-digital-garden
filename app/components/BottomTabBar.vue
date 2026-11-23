@@ -20,7 +20,7 @@ const items = useNavItems()
     data-testid="bottom-tabbar"
   >
     <div
-      class="flex items-center p-1 rounded-pill border border-line bg-surface/90 backdrop-blur shadow-ds3"
+      class="flex items-center p-1 rounded-pill border border-line bg-[var(--surface-glass)] backdrop-blur shadow-ds3"
     >
       <NuxtLink
         v-for="item in items"

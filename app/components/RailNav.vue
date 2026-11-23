@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Sprout, Sun, Moon, PanelLeft } from 'lucide-vue-next'
+import { Sprout, Sun, Moon, PanelLeft, Sparkles } from 'lucide-vue-next'
 
 // RailNav（spec ch.4/6）：60px 图标栏 —— 品牌 / 主导航 / 侧栏开关 / 主题 / 退出
 //
@@ -10,6 +10,11 @@ import { Sprout, Sun, Moon, PanelLeft } from 'lucide-vue-next'
 // 标签按 `canManage` 在「管理后台 / 我的密钥」之间切换（与顶栏用户菜单口径一致）。
 const route = useRoute()
 const { isDark, toggleTheme } = useTheme()
+// 皮肤（skin）与明暗（theme）是两条正交的轴：这是"换皮肤"的桌面入口，
+// 与下面那个太阳/月亮按钮（换明暗）并列，互不替代。
+const { skin, toggleSkin } = useSkin()
+const skinLabel = computed(() => (skin.value === 'aurora' ? '流光' : '经典'))
+const skinNextLabel = computed(() => (skin.value === 'aurora' ? '经典' : '流光'))
 const items = useNavItems()
 
 defineProps<{ sidebarOpen: boolean }>()
@@ -18,7 +23,7 @@ const emit = defineEmits<{ (e: 'toggle-sidebar'): void; (e: 'logout'): void }>()
 
 <template>
   <nav
-    class="shrink-0 h-full flex flex-col items-center gap-1 py-3 border-r border-line bg-surface z-40"
+    class="app-rail shrink-0 h-full flex flex-col items-center gap-1 py-3 border-r border-line bg-surface z-40"
     :style="{ width: 'var(--rail-w)' }"
     aria-label="主导航"
   >
@@ -69,10 +74,31 @@ const emit = defineEmits<{ (e: 'toggle-sidebar'): void; (e: 'logout'): void }>()
     <button
       class="w-10 h-10 rounded-ctl flex items-center justify-center text-ink-3 hover:text-ink hover:bg-surface-3 transition-colors duration-micro"
       title="切换主题"
+      aria-label="切换明暗主题"
+      :aria-pressed="isDark"
       @click="toggleTheme"
     >
       <Sun v-if="isDark" class="w-[18px] h-[18px]" />
       <Moon v-else class="w-[18px] h-[18px]" />
+    </button>
+
+    <!-- 换皮肤：与上面的明暗开关并列，两个轴互不替代 -->
+    <button
+      class="relative w-10 h-10 rounded-ctl flex items-center justify-center transition-colors duration-micro"
+      :class="skin === 'aurora'
+        ? 'bg-[var(--accent-soft)] text-accent-text'
+        : 'text-ink-3 hover:text-ink hover:bg-surface-3'"
+      :title="`主题：${skinLabel}（点击切换到${skinNextLabel}）`"
+      :aria-label="`界面主题：${skinLabel}，点击切换到${skinNextLabel}`"
+      :aria-pressed="skin === 'aurora'"
+      @click="toggleSkin"
+    >
+      <Sparkles class="w-[18px] h-[18px]" />
+      <span
+        v-if="skin === 'aurora'"
+        class="absolute right-1 bottom-1 w-1.5 h-1.5 rounded-full bg-accent"
+        aria-hidden="true"
+      ></span>
     </button>
 
     <button

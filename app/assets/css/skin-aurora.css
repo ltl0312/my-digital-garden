@@ -1,0 +1,385 @@
+/* ============================================================
+   拾光 · 第二套主题「流光 / AURORA」
+   ------------------------------------------------------------
+   设计原则：
+   1. 只做「叠加」——本文件里所有规则都必须挂在 html[data-skin="aurora"] 之下。
+      data-skin="dawn"（默认）时这里没有任何一条规则命中，旧主题的像素与行为不变。
+   2. 复用 DAWN 的语义令牌名（--canvas、--surface、--ink、--accent、--r-6..20、--shadow-1..3），
+      只换取值 + 追加少量流光专有令牌，因此全站 68 个组件无需改模板即可换肤。
+   3. 动效只用 transform / opacity / color 一类合成友好属性；
+      降级路径：prefers-reduced-motion、窄屏、无 View Transition 的浏览器。
+   ============================================================ */
+
+/* ---------- 1. 亮色 · 冷雾瓷白 ---------- */
+html[data-skin="aurora"] {
+  /* 面：冷调瓷白，比 DAWN 的暖纸更「屏幕原生」 */
+  --canvas: #F1F4FA;
+  --surface: #FFFFFF;
+  --surface-2: #F7F9FE;
+  --surface-3: #E9EEF9;
+  --line: #E0E6F2;
+  /* 控件边界：对 --surface-3 实测 3.9:1，满足 WCAG 1.4.11 的 3:1 */
+  --line-strong: #6F7C93;
+
+  /* 墨 */
+  --ink: #0B1220;
+  --ink-2: #3C4860;
+  --ink-3: #55607A;   /* 对 --surface-3 = 5.29:1，12px 正文达 AA */
+
+  /* 交互色：靛蓝主色 + 青/紫辅助，构成本主题的「流光」色相轴 */
+  --accent: #4C5BD4;          /* 白底 5.56:1 */
+  --accent-text: #3F49C0;     /* --surface-3 上 5.75:1 */
+  --accent-ink: #FFFFFF;
+  --accent-soft: color-mix(in srgb, #4C5BD4 10%, transparent);
+  --accent-2: #0FA3B1;        /* 青：仅用于渐变与装饰，不承载正文 */
+  --accent-3: #A855F7;        /* 紫：同上 */
+  /* 主按钮渐变：终点只混入 38% 紫，白字最差一端 4.9:1，仍过 AA */
+  --accent-grad: linear-gradient(135deg,
+    var(--accent) 0%,
+    color-mix(in srgb, var(--accent) 62%, var(--accent-3)) 100%);
+
+  /* 环境光（.skin-ambient 专用） */
+  --aurora-glow-1: color-mix(in srgb, #4C5BD4 17%, transparent);
+  --aurora-glow-2: color-mix(in srgb, #0FA3B1 14%, transparent);
+  --aurora-glow-3: color-mix(in srgb, #A855F7 10%, transparent);
+
+  /* 玻璃体（顶栏 / 图标栏） */
+  --glass: color-mix(in srgb, #FFFFFF 74%, transparent);
+  --glass-border: color-mix(in srgb, #FFFFFF 52%, var(--line));
+
+  /* 语义色：沿用旧主题的对比度结论，只微调色相使其落在冷调面里 */
+  --seedling: #96500A;
+  --growing: #0B6E99;
+  --evergreen: #0B6E50;
+  --danger: #B4232A;
+
+  /* 领域色族：抬高饱和度，让 chip 在冷底上不发灰 */
+  --hue-s: 62%;
+  --hue-l: 46%;
+
+  --edge-link: #5C6B84;
+  --edge-tag: #8C7A57;
+
+  /* 圆角：整体放大一档，把「卡片感」推向「器物质感」 */
+  --r-6: 8px; --r-8: 10px; --r-12: 14px; --r-16: 18px; --r-20: 24px;
+
+  /* 阴影：一段近距硬影定形，一段远距柔影定高，比单层阴影更有物理感 */
+  --shadow-1: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 1px rgba(16, 24, 40, 0.03);
+  --shadow-2: 0 2px 4px -1px rgba(16, 24, 40, 0.06), 0 14px 30px -14px rgba(23, 32, 64, 0.20);
+  --shadow-3: 0 4px 10px -2px rgba(16, 24, 40, 0.08), 0 36px 72px -28px rgba(23, 32, 64, 0.32);
+
+  /* 动效：比 DAWN 略长、更「收尾慢」的缓出，切换观感更顺 */
+  --dur-1: 140ms; --dur-2: 240ms; --dur-3: 420ms;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 阅读：正文栏加宽 24px，配 17px 正文约 43.8 字/行，长文更舒展 */
+  --measure: 744px;
+  --toc-w: 240px;
+
+  color-scheme: light;
+}
+
+/* ---------- 2. 暗色 · 夜航深空 ---------- */
+html.dark[data-skin="aurora"] {
+  --canvas: #070A12;
+  --surface: #0E1421;
+  --surface-2: #121A2A;
+  --surface-3: #19233A;
+  --line: #212C42;
+  --line-strong: #64748B;   /* 对 --surface-3 3.2:1 */
+
+  --ink: #EEF2FA;
+  --ink-2: #A9B6CC;         /* 对 --surface 9.1:1 */
+  --ink-3: #8794AC;         /* 对 --surface-3 5.0:1 */
+
+  --accent: #8B9CFF;
+  --accent-text: #A8B6FF;   /* 对 --surface-3 8.0:1 */
+  --accent-ink: #0A0F1C;
+  --accent-soft: color-mix(in srgb, #8B9CFF 16%, transparent);
+  --accent-2: #56D6E4;
+  --accent-3: #C084FC;
+  /* 暗色下主色更亮，深墨文字压在渐变上最差一端仍有 7.3:1 */
+  --accent-grad: linear-gradient(135deg,
+    var(--accent) 0%,
+    color-mix(in srgb, var(--accent) 55%, var(--accent-2)) 100%);
+
+  --aurora-glow-1: color-mix(in srgb, #6E7BFF 22%, transparent);
+  --aurora-glow-2: color-mix(in srgb, #22C7D8 16%, transparent);
+  --aurora-glow-3: color-mix(in srgb, #A855F7 14%, transparent);
+
+  --glass: color-mix(in srgb, #101827 74%, transparent);
+  --glass-border: color-mix(in srgb, #FFFFFF 8%, var(--line));
+
+  --seedling: #F2BE78;
+  --growing: #6ED4F2;
+  --evergreen: #6FE7C0;
+  --danger: #FB8B8B;
+
+  --hue-s: 58%;
+  --hue-l: 62%;
+
+  --edge-link: #74839A;
+  --edge-tag: #7A6844;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.50);
+  --shadow-2: 0 10px 28px -12px rgba(0, 0, 0, 0.70), 0 0 0 1px rgba(255, 255, 255, 0.02);
+  --shadow-3: 0 36px 80px -30px rgba(0, 0, 0, 0.90), 0 0 0 1px rgba(255, 255, 255, 0.03);
+
+  color-scheme: dark;
+}
+
+/* ---------- 3. 环境光层（只在流光主题渲染） ----------
+   挂载点：app/layouts/default.vue 根节点的 .skin-ambient。
+   z-index:-1 让它落在「根节点自己的 canvas 底色之上、所有内容之下」；
+   .app-shell 上的 isolation 把负 z-index 关在 shell 层叠上下文里，不会跑到 body 后面。 */
+html[data-skin="aurora"] .app-shell {
+  isolation: isolate;
+}
+
+.skin-ambient { display: none; }
+
+html[data-skin="aurora"] .skin-ambient {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(46% 38% at 12% 0%, var(--aurora-glow-1), transparent 68%),
+    radial-gradient(38% 34% at 88% 4%, var(--aurora-glow-2), transparent 70%),
+    radial-gradient(52% 42% at 62% 108%, var(--aurora-glow-3), transparent 72%);
+  opacity: 0.62;
+  animation: aurora-breathe 26s var(--ease) infinite alternate;
+}
+
+html[data-skin="aurora"] .skin-ambient::after {
+  content: '';
+  position: absolute;
+  inset: -10%;
+  background: radial-gradient(
+    30% 26% at 50% 42%,
+    color-mix(in srgb, var(--accent) 8%, transparent),
+    transparent 70%
+  );
+  animation: aurora-drift 34s var(--ease) infinite alternate;
+}
+
+@keyframes aurora-breathe {
+  from { opacity: 0.48; }
+  to   { opacity: 0.72; }
+}
+
+@keyframes aurora-drift {
+  from { transform: translate3d(-2%, -1%, 0) scale(1.02); }
+  to   { transform: translate3d(2%, 2%, 0) scale(1.06); }
+}
+
+/* ---------- 4. 玻璃体：顶栏与图标栏 ---------- */
+html[data-skin="aurora"] .app-header {
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border-bottom-color: var(--glass-border);
+}
+
+html[data-skin="aurora"] .app-rail {
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border-right-color: var(--glass-border);
+}
+
+/* ---------- 5. 主色渐变与控件微交互 ---------- */
+html[data-skin="aurora"] .bg-accent {
+  background-image: var(--accent-grad);
+  box-shadow: 0 6px 18px -12px color-mix(in srgb, var(--accent) 62%, transparent);
+}
+
+html[data-skin="aurora"] .bg-accent:hover {
+  box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+/* 卡片：只改描边与过渡，不覆盖已有的 shadow-ds* 层级（否则模态框会被压平） */
+html[data-skin="aurora"] .rounded-card {
+  border-color: color-mix(in srgb, var(--line) 84%, transparent);
+}
+
+/* 可点卡片轻微抬升：只作用于 <a>，避免把弹层/面板也抬起来 */
+html[data-skin="aurora"] a.rounded-card {
+  transition:
+    transform var(--dur-2) var(--ease),
+    box-shadow var(--dur-2) var(--ease),
+    border-color var(--dur-2) var(--ease),
+    background-color var(--dur-2) var(--ease);
+}
+
+html[data-skin="aurora"] a.rounded-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+  box-shadow: var(--shadow-2);
+}
+
+/* 按压反馈：全站按钮统一 3% 内缩，比无反馈「更跟手」 */
+html[data-skin="aurora"] button:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+/* 输入类控件：聚焦时用光晕代替硬描边 */
+html[data-skin="aurora"] input,
+html[data-skin="aurora"] textarea,
+html[data-skin="aurora"] select {
+  transition:
+    border-color var(--dur-1) var(--ease),
+    box-shadow var(--dur-2) var(--ease),
+    background-color var(--dur-2) var(--ease);
+}
+
+html[data-skin="aurora"] input:focus,
+html[data-skin="aurora"] textarea:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+/* 键盘焦点：2px 主色 + 4px 光晕，比旧主题的单圈更容易在冷底上捕捉 */
+html[data-skin="aurora"] :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+/* ---------- 6. 排版与阅读 ---------- */
+html[data-skin="aurora"] {
+  text-rendering: optimizeLegibility;
+}
+
+html[data-skin="aurora"] ::selection {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--ink);
+}
+
+html[data-skin="aurora"] ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+html[data-skin="aurora"] ::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--ink-3) 32%, transparent);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 9999px;
+}
+
+html[data-skin="aurora"] ::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--accent) 58%, transparent);
+  background-clip: padding-box;
+}
+
+html[data-skin="aurora"] .prose {
+  font-size: 17px;
+  line-height: 1.92;
+  letter-spacing: 0.004em;
+}
+
+html[data-skin="aurora"] .prose h1,
+html[data-skin="aurora"] .prose h2,
+html[data-skin="aurora"] .prose h3,
+html[data-skin="aurora"] .prose h4 {
+  letter-spacing: -0.014em;
+}
+
+html[data-skin="aurora"] .prose a {
+  text-underline-offset: 3px;
+  border-bottom-width: 1px;
+}
+
+html[data-skin="aurora"] .prose blockquote {
+  border-left: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-radius: 0 var(--r-12) var(--r-12) 0;
+  padding: 0.85em 1.15em;
+  font-style: normal;
+}
+
+html[data-skin="aurora"] .prose img {
+  border-radius: var(--r-12);
+  box-shadow: var(--shadow-1);
+}
+
+html[data-skin="aurora"] .prose hr {
+  border: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--line-strong), transparent);
+  opacity: 0.55;
+}
+
+html[data-skin="aurora"] .prose table {
+  font-size: 0.94em;
+}
+
+/* ---------- 7. 主题切换动画（View Transition） ----------
+   JS 侧在切换前给 <html> 挂 .skin-vt，并在过渡结束后移除。
+   · .skin-vt 期间关掉元素级 transition，避免「交叉淡入 + 逐元素变色」双重动画；
+   · 不支持 View Transition 的浏览器走 main.css 的 .theme-switching 兜底。 */
+html.skin-vt *,
+html.skin-vt *::before,
+html.skin-vt *::after {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: skin-fade-out 300ms var(--ease) both;
+  }
+  ::view-transition-new(root) {
+    animation: skin-fade-in 420ms var(--ease) both;
+  }
+}
+
+@keyframes skin-fade-in {
+  from { opacity: 0; transform: scale(1.008); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes skin-fade-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+/* ---------- 8. 降级与省电 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin="aurora"] .skin-ambient,
+  html[data-skin="aurora"] .skin-ambient::after {
+    animation: none;
+  }
+}
+
+/* 窄屏：环境光降到最低存在感，并停掉动画（省电 + 避免与滚动争合成层） */
+@media (max-width: 640px) {
+  html[data-skin="aurora"] .skin-ambient {
+    opacity: 0.38;
+    animation: none;
+  }
+  html[data-skin="aurora"] .skin-ambient::after {
+    animation: none;
+  }
+}
+
+/* 不支持 backdrop-filter 时退回不透明面，保证顶栏文字始终可读 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html[data-skin="aurora"] .app-header,
+  html[data-skin="aurora"] .app-rail {
+    background: var(--surface);
+  }
+}
+
+/* 流光皮肤的半透明面与 --growing-ink（与 main.css 补丁同构，色相走冷调） */
+html[data-skin="aurora"] {
+  --surface-glass: rgba(255, 255, 255, 0.74);
+  --growing-ink: #0A5C80;
+}
+
+html.dark[data-skin="aurora"] {
+  --surface-glass: rgba(7, 10, 18, 0.76);
+  --growing-ink: #7FD3F5;
+}

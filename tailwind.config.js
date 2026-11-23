@@ -62,6 +62,10 @@ export default {
         title: '1.28',
       },
       borderRadius: {
+        // DEFAULT：裸 `rounded` 在库里还有 68 处，Tailwind 默认给 4px，
+        // 与设计语言（6/8/16/20/999）不同源。这里把它接到 --r-6，
+        // 于是两套皮肤下裸 rounded 都自动跟随皮肤圆角阶梯。
+        DEFAULT: 'var(--r-6)',
         // 全站只允许这几档圆角：6 / 8 / 16 / 20 / 999
         //   xs      徽标、勾选框、行内 mark 这类小件（6px）
         //   ctl     按钮、输入框、行内控件（8px）
