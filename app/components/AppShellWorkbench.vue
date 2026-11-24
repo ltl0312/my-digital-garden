@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus, Search, ChevronDown, Settings, KeyRound, LogOut, Sparkles, Sun, Moon, PanelLeft, Rows3, Rows4, ArrowLeft, Loader2, Tag, X, RefreshCw, Compass } from 'lucide-vue-next'
+import { Plus, Search, ChevronDown, Settings, KeyRound, LogOut, Sparkles, Sun, Moon, PanelLeft, Rows3, Rows4, ArrowLeft, Loader2, Tag, X, RefreshCw, Compass, FileText } from 'lucide-vue-next'
 // 分类标注与链接只有一份实现（useActiveFacet）：中栏标题不能自己拼一遍「全部笔记」
 import { labelOfFacet, type FacetAxis } from '~/composables/useActiveFacet'
 
@@ -264,6 +264,8 @@ watch(treeOpen, (v) => { localStorage.setItem('garden-wb-tree', v ? 'open' : 'cl
         <button type="button" class="wb-icon-btn" data-wb-density title="切换密度" :aria-label="density === 'compact' ? '切到舒展' : '切到紧凑'" :aria-pressed="density === 'standard'" @click="toggleDensity()">
           <Rows4 v-if="density === 'compact'" :size="16" /><Rows3 v-else :size="16" />
         </button>
+        <AppStyleMenu class="hidden md:inline-flex" />
+        <ImmersiveToggle class="hidden md:inline-flex" />
         <SkinToggle class="hidden xl:inline-flex" />
         <button type="button" class="wb-icon-btn" :title="isDark ? '切换到亮色' : '切换到暗色'" :aria-label="isDark ? '切换到亮色' : '切换到暗色'" @click="toggleTheme()"><Sun v-if="isDark" :size="16" /><Moon v-else :size="16" /></button>
         <div class="relative shrink-0" data-user-menu>
@@ -274,7 +276,7 @@ watch(treeOpen, (v) => { localStorage.setItem('garden-wb-tree', v ? 'open' : 'cl
           </button>
           <div v-if="userMenuOpen" class="absolute right-0 mt-2 w-60 rounded-[10px] bg-surface border border-line shadow-ds3 p-1.5 z-50" :role="isNarrow ? 'dialog' : 'menu'" :aria-label="isNarrow ? '账户设置' : undefined">
             <div class="px-2.5 py-2 text-ds-xs text-ink-3 truncate">{{ accountLabel }}</div>
-            <div class="px-1.5 py-1.5"><AppStyleSelector /></div>
+            <NuxtLink to="/notes" class="w-full text-left px-2.5 py-2 rounded-[6px] text-ds-sm hover:bg-surface-2 flex items-center gap-2" :role="isNarrow ? undefined : 'menuitem'" @click="closeUserMenu()"><FileText :size="14" />全部笔记</NuxtLink>
             <button class="w-full text-left px-2.5 py-2 rounded-[6px] text-ds-sm hover:bg-surface-2 flex items-center gap-2" :role="isNarrow ? undefined : 'menuitem'" @click="onUserSelect('account')"><component :is="canManage ? Settings : KeyRound" :size="14" />{{ canManage ? '管理后台' : '我的密钥' }}</button>
             <button class="w-full text-left px-2.5 py-2 rounded-[6px] text-ds-sm hover:bg-surface-2 flex items-center gap-2" :role="isNarrow ? undefined : 'menuitem'" @click="onUserSelect('skin')"><Sparkles :size="14" />主题：{{ skin === 'aurora' ? '流光' : '经典' }}</button>
             <button class="w-full text-left px-2.5 py-2 rounded-[6px] text-ds-sm hover:bg-surface-2 flex items-center gap-2" :role="isNarrow ? undefined : 'menuitem'" @click="onUserSelect('theme')"><component :is="isDark ? Sun : Moon" :size="14" />{{ isDark ? '切换到亮色' : '切换到暗色' }}</button>
@@ -478,6 +480,11 @@ watch(treeOpen, (v) => { localStorage.setItem('garden-wb-tree', v ? 'open' : 'cl
 .wb-page-hint-title { font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .wb-page-hint-sub { margin-top: 6px; font-size: var(--fs-12); line-height: 1.7; color: var(--ink-3); }
 @keyframes wb-spin { to { transform: rotate(360deg) } }
+
+/* 宽屏：右栏正文是固定 measure（720）居中的，多出来的宽度全给中栏，
+   否则中栏 316px 挤成一列、右侧一大片空（用户反馈「右边全空，左边排满」）。 */
+@media (min-width: 1440px) { .app-shell-workbench { --wb-mid-w: 344px; } }
+@media (min-width: 1800px) { .app-shell-workbench { --wb-mid-w: 392px; } }
 
 /* 窄屏：不硬塞三栏 —— 中栏占满，进详情时中栏让位，右栏带「返回列表」 */
 @media (max-width: 1023px) {

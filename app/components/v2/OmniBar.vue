@@ -16,7 +16,7 @@ const props = withDefaults(defineProps<{ compact?: boolean }>(), { compact: fals
 const router = useRouter()
 const { query, ensure, ready, loading } = useSearchIndex()
 const { toggleSkin } = useSkin()
-const { toggleAppVersion, appVersion } = useAppVersion()
+const { toggleImmersive, isImmersive } = useAppVersion()
 const { isDark, toggleTheme } = useTheme()
 
 const term = ref('')
@@ -52,7 +52,7 @@ const commands = computed(() => [
   { key: 'browse', label: '分类浏览', hint: '按类型 / 领域 / 成熟度', icon: Compass, run: () => router.push('/browse') },
   { key: 'skin', label: '切换皮肤', hint: '经典 dawn ↔ 流光 aurora', icon: Sparkles, run: () => toggleSkin() },
   { key: 'theme', label: isDark.value ? '切换到亮色' : '切换到暗色', hint: '明暗', icon: Sun, run: () => toggleTheme() },
-  { key: 'version', label: appVersion.value === 'v2' ? '切回旧版界面' : '切到新版界面', hint: '版本轴，与皮肤独立', icon: Layers, run: () => toggleAppVersion() }
+  { key: 'immersive', label: isImmersive.value ? '退出沉浸模式' : '进入沉浸模式', hint: '独立视图，退出回到进来前的模式', icon: Layers, run: () => toggleImmersive() }
 ])
 
 const noteHits = computed(() => (term.value.trim() ? query(term.value, 7) : []))

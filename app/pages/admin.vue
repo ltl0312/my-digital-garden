@@ -11,7 +11,7 @@ const { confirm } = useConfirm()
 // 这里是第四个入口（其余三处：图标栏星星按钮、顶栏胶囊、移动端用户菜单）。
 const { skin, skinMeta, setSkin } = useSkin()
 const { isDark, toggleTheme } = useTheme()
-const { appVersion, appVersionMeta, setAppVersion } = useAppVersion()
+import { APP_VERSION_LABEL } from '#shared/version'
 
 interface KeyRow {
   id: string
@@ -592,11 +592,23 @@ useHead({ title: '管理后台 · 拾光' })
           </div>
         </div>
 
-        <!-- 界面风格：当前交付 Classic 与 A · 极简；后续风格未发布，不进入选项。 -->
+        <!-- 界面模式：三套常驻模式走下拉框，沉浸是单独一层视图（进去能一键退出，回到进来前的模式）。 -->
         <div>
-          <p class="text-ds-xs text-ink-3 mb-2">界面风格</p>
-          <AppStyleSelector />
-          <p class="mt-2 text-ds-xs text-ink-3 leading-summary">四套风格随时可切换：Classic / A · 极简 / B · 沉浸 / C · 工作台；切换时当前路由保持不变。</p>
+          <p class="text-ds-xs text-ink-3 mb-2">界面模式</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <AppStyleMenu />
+            <ImmersiveToggle />
+          </div>
+          <p class="mt-2 text-ds-xs text-ink-3 leading-summary">经典 / 极简 / 工作台三套常驻模式随时可切换；沉浸模式是一个可进可退的独立视图，退出后回到进来前的那套模式。切换时当前路由保持不变。</p>
+        </div>
+
+        <!-- 版本：唯一来源 shared/version.ts -->
+        <div class="flex items-center justify-between gap-3 pt-3 border-t border-line">
+          <div>
+            <p class="text-ds-sm text-ink">版本</p>
+            <p class="text-ds-xs text-ink-3 mt-0.5">当前部署的数字花园版本号</p>
+          </div>
+          <span class="h-9 inline-flex items-center px-3 rounded-pill border border-line text-ds-sm text-ink-2 font-mono" data-app-version>{{ APP_VERSION_LABEL }}</span>
         </div>
 
         <!-- 明暗 -->

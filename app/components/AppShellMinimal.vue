@@ -107,6 +107,8 @@ onBeforeUnmount(() => {
           data-header-actions
           class="sm:hidden flex items-center gap-1 shrink-0 empty:hidden"
         ></div>
+        <AppStyleMenu class="hidden md:inline-flex" />
+        <ImmersiveToggle class="hidden md:inline-flex" />
         <SkinToggle class="hidden xl:inline-flex" />
         <button class="w-9 h-9 rounded-ctl inline-flex items-center justify-center text-ink-3 hover:text-ink hover:bg-surface-2" :title="isDark ? '切换到亮色' : '切换到暗色'" :aria-label="isDark ? '切换到亮色' : '切换到暗色'" @click="toggleTheme()"><Sun v-if="isDark" :size="16" /><Moon v-else :size="16" /></button>
         <div v-if="canManage" class="relative shrink-0" data-create-menu>
@@ -120,10 +122,9 @@ onBeforeUnmount(() => {
           <button ref="userMenuTrigger" class="minimal-account" :title="accountLabel" aria-label="账户菜单" :aria-haspopup="isNarrow ? 'dialog' : 'menu'" :aria-expanded="userMenuOpen" @click.stop="userMenuOpen ? closeUserMenu() : userMenuOpen = true"><span class="minimal-avatar">{{ accountInitial }}</span><span data-account-label class="hidden xl:block max-w-24 truncate">{{ accountLabel }}</span><ChevronDown :size="12" class="hidden xl:block text-ink-3" /></button>
           <div v-if="userMenuOpen" class="absolute right-0 mt-2 w-52 rounded-card bg-surface border border-line shadow-ds3 p-1 z-50" :role="isNarrow ? 'dialog' : 'menu'" :aria-label="isNarrow ? '账户设置' : undefined">
             <div class="px-2.5 py-2 text-ds-xs text-ink-3 truncate">{{ accountLabel }}</div>
-            <button class="w-full text-left px-2.5 py-2 rounded-ctl text-ds-sm hover:bg-surface-2 flex items-center gap-2" :role="isNarrow ? undefined : 'menuitem'" @click="onUserSelect('account')"><component :is="canManage ? Settings : KeyRound" :size="14" />{{ canManage ? '管理后台' : '我的密钥' }}</button>
-            <div class="px-2.5 py-2"><AppStyleSelector /></div>
             <button class="w-full text-left px-2.5 py-2 rounded-ctl text-ds-sm hover:bg-surface-2 flex items-center gap-2" :role="isNarrow ? undefined : 'menuitem'" @click="onUserSelect('skin')"><Sparkles :size="14" />主题：{{ skinLabel }}</button>
             <button class="w-full text-left px-2.5 py-2 rounded-ctl text-ds-sm hover:bg-surface-2 flex items-center gap-2" :role="isNarrow ? undefined : 'menuitem'" @click="onUserSelect('theme')"><component :is="isDark ? Sun : Moon" :size="14" />{{ isDark ? '切换到亮色' : '切换到暗色' }}</button>
+            <button class="w-full text-left px-2.5 py-2 rounded-ctl text-ds-sm hover:bg-surface-2 flex items-center gap-2" :role="isNarrow ? undefined : 'menuitem'" @click="onUserSelect('account')"><component :is="canManage ? Settings : KeyRound" :size="14" />{{ canManage ? '管理后台' : '我的密钥' }}</button>
             <button class="w-full text-left px-2.5 py-2 rounded-ctl text-ds-sm text-danger hover:bg-surface-2 flex items-center gap-2" :role="isNarrow ? undefined : 'menuitem'" @click="onUserSelect('logout')"><LogOut :size="14" />退出登录</button>
           </div>
         </div>
@@ -175,6 +176,6 @@ onBeforeUnmount(() => {
 .minimal-main { scroll-behavior:smooth; }
 .minimal-page-frame { min-height:100%; }
 @media (max-width:1100px) { .minimal-header { grid-template-columns:minmax(160px,1fr) minmax(200px, min(34vw, 420px)) auto; } }
-@media (max-width:767px) { .minimal-header { grid-template-columns:auto minmax(0,1fr) auto;gap:6px;padding-inline:8px; } .minimal-header-side:first-child { gap:4px; } .minimal-header-side:first-child>a span:last-child { display:none; } .minimal-header-side:last-child { gap:0; } .minimal-header-side:last-child>.app-version-toggle, .minimal-header-side:last-child>.skin-toggle { display:none; } }
+@media (max-width:767px) { .minimal-header { grid-template-columns:auto minmax(0,1fr) auto;gap:6px;padding-inline:8px; } .minimal-header-side:first-child { gap:4px; } .minimal-header-side:first-child>a span:last-child { display:none; } .minimal-header-side:last-child { gap:0; } .minimal-header-side:last-child>.app-style-menu, .minimal-header-side:last-child>.skin-toggle { display:none; } }
 @media (prefers-reduced-motion:reduce) { .app-shell-minimal *, .app-shell-minimal *::before, .app-shell-minimal *::after { scroll-behavior:auto!important;transition-duration:0.01ms!important;animation-duration:0.01ms!important; } }
 </style>

@@ -346,7 +346,7 @@ useHead({ title: '拾光' })
 
 <style scoped>
 /* C 工作台里的首页：右栏 ~700px，只承担「一眼看全库结构」这一件事 */
-.wb-home { max-width: 720px; margin: 0 auto; padding: 24px 20px 40px; }
+.wb-home { max-width: 860px; margin: 0 auto; padding: 24px 20px 40px; }
 .wb-home-kicker { font-family: var(--font-serif, ui-serif, Georgia, serif); font-style: italic; font-size: var(--fs-12); color: var(--accent-text); }
 .wb-home-title { margin-top: 2px; font-size: 24px; font-weight: 800; letter-spacing: -0.01em; color: var(--ink); }
 .wb-home-stats { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 10px; }

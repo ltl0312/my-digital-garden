@@ -13,10 +13,12 @@ const { isDark, toggleTheme } = useTheme()
 const { skin, toggleSkin, setSkin } = useSkin()
 const skinLabel = computed(() => (skin.value === 'aurora' ? '流光' : '经典'))
 const skinNextLabel = computed(() => (skin.value === 'aurora' ? '经典' : '流光'))
-// 版本轴（正交于皮肤轴与明暗轴）：V1 也有切换入口，否则"从新版回旧版"就没有回去的路。
-const { appVersion, appVersionMeta, setAppVersion, restoreShellScroll } = useAppVersion()
-const appLabel = computed(() => appVersionMeta.find((m) => m.id === appVersion.value)?.label ?? '旧版')
-const appNextLabel = computed(() => (appVersion.value === 'v2' ? '旧版' : '新版'))
+// 模式轴（正交于皮肤轴与明暗轴）：v2.6.0 起不再有「旧版 / 新版」二元切换，
+// 经典 / 极简 / 工作台三套常驻模式走顶栏下拉框，沉浸是单独一层可进可退的视图。
+const { isImmersive, baseStyle, baseStyleMeta, toggleImmersive, restoreShellScroll } = useAppVersion()
+const immersiveLabel = computed(() => isImmersive.value
+  ? `退出沉浸（回到${baseStyleMeta.find((m) => m.id === baseStyle.value)?.label ?? '经典'}）`
+  : '进入沉浸模式')
 const { me } = useAuth()
 const { openDialog: openImportDialog } = useImportDialog()
 const { canManage, actorRole } = useRoles()
@@ -55,7 +57,7 @@ const userMenuItems = computed(() => {
       ? { key: 'account', label: '管理后台', icon: Settings }
       : { key: 'account', label: '我的密钥', icon: KeyRound },
     { key: '__sep', label: '' },
-    { key: 'app', label: `界面：${appLabel.value}（切换到${appNextLabel.value}）`, icon: Layers },
+    { key: 'immersive', label: immersiveLabel.value, icon: Layers },
     { key: 'skin', label: `主题：${skinLabel.value}（切换到${skinNextLabel.value}）`, icon: Sparkles },
     { key: 'theme', label: isDark.value ? '切换到亮色' : '切换到暗色', icon: isDark.value ? Sun : Moon },
     { key: 'logout', label: '退出登录', icon: LogOut, danger: true }
@@ -64,7 +66,7 @@ const userMenuItems = computed(() => {
 })
 const onUserMenuSelect = (key: string) => {
   if (key === 'account') navigateTo('/admin')
-  else if (key === 'app') setAppVersion(appVersion.value === 'v2' ? 'v1' : 'v2')
+  else if (key === 'immersive') toggleImmersive()
   else if (key === 'skin') setSkin(skin.value === 'aurora' ? 'dawn' : 'aurora')
   else if (key === 'theme') toggleTheme()
   else if (key === 'logout') logout()
@@ -429,7 +431,8 @@ const logout = async () => {
 
         <!-- 界面版本一键切换：V1 与 V2 顶栏都有这一颗，位置一致，
              所以"切走了回不来"不可能发生。<1024 由用户菜单承载。 -->
-        <AppVersionToggle class="hidden lg:inline-flex" />
+        <AppStyleMenu class="hidden md:inline-flex" />
+        <ImmersiveToggle class="hidden md:inline-flex" />
 
         <!-- 搜索触发（⌘K）：≥640 完整输入框，<640 收敛为图标按钮 -->
         <button

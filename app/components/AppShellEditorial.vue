@@ -143,6 +143,8 @@ watch(() => route.fullPath, () => {
         <NuxtLink to="/browse" class="ed-icon-btn inline-flex items-center justify-center" data-ed-browse title="分类索引" aria-label="分类"><Compass :size="16" /></NuxtLink>
         <button type="button" class="ed-icon-btn" data-ed-search title="搜索（⌘K）" aria-label="搜索" @click="openSearch"><Search :size="16" /></button>
         <button v-if="canManage" type="button" class="ed-icon-btn" data-ed-new title="新建笔记" aria-label="新建笔记" @click="openNewNote"><Plus :size="17" /></button>
+        <AppStyleMenu class="hidden md:inline-flex" />
+        <ImmersiveToggle />
         <SkinToggle class="hidden lg:inline-flex" />
         <button type="button" class="ed-icon-btn" :title="isDark ? '切换到亮色' : '切换到暗色'" :aria-label="isDark ? '切换到亮色' : '切换到暗色'" @click="toggleTheme()"><Sun v-if="isDark" :size="16" /><Moon v-else :size="16" /></button>
         <div class="relative shrink-0" data-user-menu>
@@ -153,7 +155,6 @@ watch(() => route.fullPath, () => {
           </button>
           <div v-if="userMenuOpen" class="absolute right-0 mt-2 w-60 rounded-[14px] bg-surface border border-line shadow-ds3 p-1.5 z-50" :role="isNarrow ? 'dialog' : 'menu'" :aria-label="isNarrow ? '账户设置' : undefined">
             <div class="px-2.5 py-2 text-ds-xs text-ink-3 truncate">{{ accountLabel }}</div>
-            <div class="px-1.5 py-1.5"><AppStyleSelector /></div>
             <button class="w-full text-left px-2.5 py-2 rounded-[8px] text-ds-sm hover:bg-surface-2 flex items-center gap-2" :role="isNarrow ? undefined : 'menuitem'" @click="onUserSelect('account')"><component :is="canManage ? Settings : KeyRound" :size="14" />{{ canManage ? '管理后台' : '我的密钥' }}</button>
             <button class="w-full text-left px-2.5 py-2 rounded-[8px] text-ds-sm hover:bg-surface-2 flex items-center gap-2" :role="isNarrow ? undefined : 'menuitem'" @click="onUserSelect('skin')"><Sparkles :size="14" />主题：{{ skinLabel }}</button>
             <button class="w-full text-left px-2.5 py-2 rounded-[8px] text-ds-sm hover:bg-surface-2 flex items-center gap-2" :role="isNarrow ? undefined : 'menuitem'" @click="onUserSelect('theme')"><component :is="isDark ? Sun : Moon" :size="14" />{{ isDark ? '切换到亮色' : '切换到暗色' }}</button>

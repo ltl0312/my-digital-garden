@@ -384,10 +384,11 @@ useHead({
       @select="onMenuSelect"
     />
 
-    <div v-else class="max-w-[1060px] mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <div v-else class="mx-auto px-4 sm:px-6 py-6 sm:py-8" :class="isWorkbench ? 'max-w-[1240px]' : 'max-w-[1060px]'">
     <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_236px] xl:gap-8">
-      <!-- 正文列 -->
-      <div class="min-w-0 max-w-measure w-full mx-auto xl:mx-0">
+      <!-- 正文列：始终在可用宽度里居中。此前是 xl:mx-0，工作台三栏下正文紧贴中栏、
+           右侧留一大片空白（用户实测反馈「右边全空，左边排满」）。 -->
+      <div class="min-w-0 max-w-measure w-full mx-auto">
         <!-- 操作行（≥640）：目录 + 编辑 / 更多操作。
              <1280 右侧栏不显示，目录改由底部抽屉承载，所以这里补一个「目录」入口 ——
              此前 <1280 时目录在手机与平板上完全不可见（功能丢失）。

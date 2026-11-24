@@ -1,16 +1,17 @@
 /**
- * App appearance registry —— 四套风格（Classic / A 极简 / B 沉浸 / C 工作台）。
+ * App appearance registry —— 三套常驻模式（经典 / 极简 / 工作台）+ 一层沉浸视图。
  *
  * 三根轴彼此正交：
  *   · 风格轴 `appStyle`：classic | v2-minimal | v2-editorial | v2-workbench（本文件）
  *   · 皮肤轴 `skin`：dawn | aurora（useSkin）
  *   · 明暗轴 `theme`：light | dark（useTheme）
  *
- * `data-app` 仍是 v1|v2 二值（V1 是经典骨架，其余三套都算 V2 分支），`data-style` 才是真实的
- * 四选一 —— 这样 `app-v2.css` 里以 `html[data-app="v2"]` 为前缀的通用规则对 A/B/C 同时生效，
- * 而各骨架的差异靠 `[data-shell]` 与组件结构表达，不靠换色。
+ * v2.6.0 起不再对外暴露「旧版 / 新版」二元选择：导航栏只有一个常驻模式下拉框
+ * （经典 / 极简 / 工作台）+ 一颗沉浸开关。沉浸（v2-editorial）是叠在当前常驻模式上的
+ * 临时视图 —— 进入时记住 `lastBaseStyle`，退出时原路返回，而不是另一套并列的模式。
  *
- * Legacy `garden-app-version=v1|v2` 保留为兼容投影：v1 => classic，v2 => 上次用过的新版风格。
+ * `data-app` 仍是 v1|v2 二值（V1 是经典骨架，其余都算 V2 分支），它已纯属内部实现：
+ * 只为让 `app-v2.css` 里以 `html[data-app="v2"]` 为前缀的通用规则继续生效，没有 UI 入口。
  */
 export const APP_KEY = 'garden-app-version'
 export const STYLE_KEY = 'garden-ui-style'
@@ -27,17 +28,16 @@ export interface AppStyleMeta {
 }
 
 export const APP_STYLE_META: AppStyleMeta[] = [
-  { style: 'classic', label: 'Classic', hint: '经典导航与熟悉的工作区', shell: 'v1' },
-  { style: 'v2-minimal', label: 'A · 极简', hint: '单列阅读 + 命令栏', shell: 'minimal' },
-  { style: 'v2-editorial', label: 'B · 沉浸', hint: '杂志目录 + 覆盖抽屉', shell: 'editorial' },
-  { style: 'v2-workbench', label: 'C · 工作台', hint: '三栏高密度连续阅览', shell: 'workbench' }
+  { style: 'classic', label: '经典', hint: '经典导航与熟悉的工作区', shell: 'v1' },
+  { style: 'v2-minimal', label: '极简', hint: '单列阅读 + 命令栏', shell: 'minimal' },
+  { style: 'v2-editorial', label: '沉浸', hint: '杂志目录 + 覆盖抽屉', shell: 'editorial' },
+  { style: 'v2-workbench', label: '工作台', hint: '三栏高密度连续阅览', shell: 'workbench' }
 ]
 
-/** 旧的两项清单（Classic 顶栏的一击切换还按它取文案） */
-export const APP_VERSION_META: { id: AppVersion; style: AppStyle; label: string; hint: string }[] = [
-  { id: 'v1', style: 'classic', label: 'Classic', hint: '经典导航与熟悉的工作区' },
-  { id: 'v2', style: 'v2-minimal', label: 'A · 极简', hint: '全宽命令栏与专注笔记列表' }
-]
+/** 常驻模式 = 用户真正「待在」的那套骨架；沉浸只是叠在它上面的一层临时视图。 */
+export const BASE_STYLES: readonly AppStyle[] = ['classic', 'v2-minimal', 'v2-workbench'] as const
+
+export const isBaseStyle = (style: AppStyle): boolean => BASE_STYLES.includes(style)
 
 const STYLE_IDS: readonly string[] = APP_STYLE_META.map(item => item.style)
 
@@ -92,13 +92,18 @@ export const useAppVersion = () => {
   const isMinimal = computed(() => appStyle.value === 'v2-minimal')
   const isEditorial = computed(() => appStyle.value === 'v2-editorial')
   const isWorkbench = computed(() => appStyle.value === 'v2-workbench')
-  const lastNewStyle = useState<AppStyle>('app-last-new-style', () => 'v2-minimal')
+  const lastBaseStyle = useState<AppStyle>('app-last-base-style', () => 'classic')
   const scrollTransfer = useState<number>('app-style-scroll-transfer', () => 0)
   const appStyleMeta = APP_STYLE_META.map(({ style, label, hint }) => ({ id: style, label, hint }))
+  /** 下拉框只列常驻模式（经典 / 极简 / 工作台），沉浸是单独一颗开关按钮。 */
+  const baseStyleMeta = appStyleMeta.filter(item => isBaseStyle(item.id))
+  /** 沉浸态：进入后记住「从哪来」，退出时原路返回。 */
+  const isImmersive = computed(() => appStyle.value === 'v2-editorial')
+  const baseStyle = computed<AppStyle>(() => isImmersive.value ? lastBaseStyle.value : appStyle.value)
 
   const apply = (style: AppStyle) => {
     appStyle.value = style
-    if (style !== 'classic') lastNewStyle.value = style
+    if (isBaseStyle(style)) lastBaseStyle.value = style
     if (import.meta.client) {
       const root = document.documentElement
       root.setAttribute('data-style', style)
@@ -184,10 +189,12 @@ export const useAppVersion = () => {
     setTimeout(() => root.classList.remove('theme-switching'), 260)
     await nextTick()
     restoreShellScroll(shellOf(target))
-    if (from === 'classic' && target !== 'classic') lastNewStyle.value = target
   }
-  const setAppVersion = async (version: AppVersion) => setAppStyle(normalizeAppVersion(version) === 'v2' ? lastNewStyle.value : 'classic')
-  const toggleAppVersion = () => setAppStyle(appStyle.value === 'classic' ? lastNewStyle.value : 'classic')
+  /**
+   * 沉浸开关：进入时记住当前常驻模式（经典/极简/工作台），再点一次原路返回。
+   * 「旧版 / 新版」二元轴已废弃，所以这里不再投影 appVersion。
+   */
+  const toggleImmersive = () => setAppStyle(isImmersive.value ? baseStyle.value : 'v2-editorial')
 
   if (import.meta.client && !clientSyncInitialized) {
     clientSyncInitialized = true
@@ -227,8 +234,7 @@ export const useAppVersion = () => {
 
   return {
     appVersion, appStyle, shell, isV2, isMinimal, isEditorial, isWorkbench,
-    appStyleMeta, lastNewStyle, scrollTransfer,
-    setAppStyle, setAppVersion, toggleAppVersion, restoreShellScroll,
-    appVersionMeta: APP_VERSION_META
+    appStyleMeta, baseStyleMeta, baseStyle, isImmersive, lastBaseStyle, scrollTransfer,
+    setAppStyle, toggleImmersive, restoreShellScroll
   }
 }
