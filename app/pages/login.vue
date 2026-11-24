@@ -103,7 +103,7 @@ useHead({ title: '访问验证 · 拾光' })
               placeholder="粘贴或输入密钥"
               autocomplete="current-password"
               class="w-full pl-3 pr-10 py-2.5 rounded-ctl bg-surface-2 border text-ds-sm text-ink placeholder-ink-3 transition-colors duration-micro"
-              :class="error ? 'border-danger/60' : 'border-line-strong-strong focus:border-accent/60'"
+              :class="error ? 'border-[color:var(--danger-60)]' : 'border-line-strong focus:border-[color:var(--accent-60)]'"
               :aria-invalid="!!error"
               aria-describedby="login-error"
               @keyup.enter="submit"

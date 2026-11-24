@@ -180,7 +180,7 @@ export const useFacets = () => {
     refresh: reloadTags
   } = useAsyncData('sidebar-tags', () => requestFetch('/api/tags'), { server: false, lazy: true })
   // 首页仪表盘与状态栏共用这一份：一次请求拿到 总量/连接/领域/类型/成熟度
-  const { data: overview } = useAsyncData('overview', () => requestFetch('/api/overview'))
+  const { data: overview, pending: sectionsPending, error: sectionsError } = useAsyncData('overview', () => requestFetch('/api/overview'))
 
   const totalNotes = computed(() => countNotes((tree.value as any)?.tree))
   const domains = computed(() => buildDomainFacets((tree.value as any)?.tree, totalNotes.value))
@@ -215,6 +215,9 @@ export const useFacets = () => {
     tagsPending,
     reloadTags,
     overview,
+    /** 分类目录桶是否还在加载 / 失败了：目录面板据此给骨架或「重试」，而不是先说「未发现目录」 */
+    sectionsPending,
+    sectionsError,
     totalNotes,
     domains,
     sections,

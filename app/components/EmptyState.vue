@@ -23,7 +23,7 @@ const emit = defineEmits<{ (e: 'retry'): void }>()
 <template>
   <div
     class="py-14 text-center rounded-card border border-dashed"
-    :class="variant === 'error' ? 'border-danger/40' : 'border-line'"
+    :class="variant === 'error' ? 'border-[color:var(--danger-40)]' : 'border-line'"
   >
     <CloudOff v-if="variant === 'error'" class="w-8 h-8 mx-auto text-danger mb-3" />
     <SearchX v-else class="w-8 h-8 mx-auto text-ink-3 mb-3" />

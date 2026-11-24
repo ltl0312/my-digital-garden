@@ -36,16 +36,8 @@ await loadNotes()
 // 长按面板删除笔记后重新取数（列表数据不归 useAsyncData 管，refreshNuxtData 覆盖不到）
 watch(notesRev, () => loadNotes())
 
-// 密度切换：仅前端本地状态（spec 5.3），持久化到 localStorage
-const density = ref<'standard' | 'compact'>('standard')
-onMounted(() => {
-  const saved = localStorage.getItem('garden-note-density')
-  if (saved === 'compact' || saved === 'standard') density.value = saved
-})
-const setDensity = (d: 'standard' | 'compact') => {
-  density.value = d
-  if (import.meta.client) localStorage.setItem('garden-note-density', d)
-}
+// 密度：全局单键偏好（useNoteDensity），四套骨架共用同一存档与词表
+const { density, setDensity } = useNoteDensity()
 
 const updateQuery = (patch: Record<string, string | undefined>) => {
   const next: Record<string, any> = { ...route.query, ...patch }
@@ -122,6 +114,7 @@ useHead({ title: '全部笔记 · 拾光' })
     :dir="activeDir"
     :health="activeHealth"
     :density="density"
+    :keyboard="isMinimal"
     @update="updateQuery"
     @retry="loadNotes"
   />
@@ -145,7 +138,7 @@ useHead({ title: '全部笔记 · 拾光' })
   <div v-if="isWorkbench" class="wb-page-hint" data-wb-page-hint>
     <div class="wb-page-hint-inner">
       <p class="wb-page-hint-title">从中间列表选一篇</p>
-      <p class="wb-page-hint-sub">单击即时预览，↑ ↓ 或 j k 连续阅览；编辑需要显式点「编辑」。</p>
+      <p class="wb-page-hint-sub">单击即时预览，用 j k 连续阅览（↑ ↓ 留给滚动正文）；编辑需要显式点「编辑」，或按 e。</p>
     </div>
   </div>
 
@@ -164,7 +157,7 @@ useHead({ title: '全部笔记 · 拾光' })
           <input
             v-model="searchInput"
             placeholder="搜索标题或正文…"
-            class="w-full pl-9 pr-9 py-2 rounded-ctl bg-surface-2 border border-line-strong text-ds-sm text-ink placeholder-ink-3 focus:border-accent/60 transition-colors duration-micro"
+            class="w-full pl-9 pr-9 py-2 rounded-ctl bg-surface-2 border border-line-strong text-ds-sm text-ink placeholder-ink-3 focus:border-[color:var(--accent-60)] transition-colors duration-micro"
             @keyup.enter="submitSearch"
           />
           <button
@@ -216,11 +209,11 @@ useHead({ title: '全部笔记 · 拾光' })
         <span
           v-for="f in activeFilters"
           :key="f.key"
-          class="inline-flex items-center gap-1 h-[24px] pl-2.5 pr-1.5 rounded-full border border-accent/35 bg-[var(--accent-soft)] text-ds-xs text-accent-text"
+          class="inline-flex items-center gap-1 h-[24px] pl-2.5 pr-1.5 rounded-full border border-[color:var(--accent-35)] bg-[var(--accent-soft)] text-ds-xs text-accent-text"
         >
           <template v-if="f.label">{{ f.label }}：</template>{{ f.value }}
           <button
-            class="w-4 h-4 rounded-full flex items-center justify-center hover:bg-accent/15 transition-colors duration-micro"
+            class="w-4 h-4 rounded-full flex items-center justify-center hover:bg-[var(--accent-15)] transition-colors duration-micro"
             :aria-label="`移除筛选：${f.label}`"
             @click="removeFilter(f.key)"
           ><X class="w-3 h-3" /></button>

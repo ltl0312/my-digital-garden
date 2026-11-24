@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Clock, Loader2, RotateCw, Tag, X, ArrowDown } from 'lucide-vue-next'
+import { Clock, Loader2, RotateCw, Tag, X, ArrowDown, ArrowUp } from 'lucide-vue-next'
 
 /**
  * 方案 B（v2-editorial）的列表：**按时间分段的杂志目录**。
@@ -21,7 +21,7 @@ interface BRow {
 }
 
 const props = withDefaults(defineProps<{
-  list?: { notes?: BRow[]; total?: number } | null
+  list?: { notes?: BRow[]; total?: number; totalPages?: number } | null
   firstLoad?: boolean
   refreshing?: boolean
   sort?: string
@@ -88,6 +88,14 @@ const dateText = (row: BRow) => {
 const clearTag = () => emit('update', { tag: undefined, page: undefined })
 const clearQuery = () => emit('update', { q: undefined, page: undefined })
 const loadMore = () => { if (hasMore.value && !props.refreshing) emit('update', { page: (props.page || 1) + 1 }) }
+const backToFirst = () => emit('update', { page: undefined })
+/**
+ * B 的「继续往下读」是**真分页**（列表整页替换），不是无限累积：
+ * 以前按钮上写「还有 {{ total - items.length }} 篇」，点了之后这个数字几乎不变，
+ * 于是「明明还有两千篇却像卡住了」。改成第几页 / 共几页，并给一条回第一页的路。
+ */
+const totalPages = computed(() => Math.max(1, props.list?.totalPages ?? 1))
+const currentPage = computed(() => props.page || 1)
 </script>
 
 <template>
@@ -141,10 +149,13 @@ const loadMore = () => { if (hasMore.value && !props.refreshing) emit('update', 
           </ul>
         </section>
 
-        <div v-if="hasMore" class="ed-more">
-          <button type="button" class="ed-btn ed-btn-ghost" :disabled="refreshing" @click="loadMore">
+        <div v-if="hasMore || currentPage > 1" class="ed-more">
+          <button v-if="currentPage > 1" type="button" class="ed-btn ed-btn-ghost" :disabled="refreshing" @click="backToFirst">
+            <ArrowUp :size="14" />回到第一页
+          </button>
+          <button v-if="hasMore" type="button" class="ed-btn ed-btn-ghost" :disabled="refreshing" @click="loadMore">
             <Loader2 v-if="refreshing" :size="14" class="ed-spin" /><ArrowDown v-else :size="14" />
-            {{ refreshing ? '加载中…' : `继续往下读（还有 ${total - items.length} 篇）` }}
+            {{ refreshing ? '加载中…' : `继续往下读（第 ${currentPage + 1} / ${totalPages} 页）` }}
           </button>
         </div>
       </template>
@@ -184,7 +195,7 @@ const loadMore = () => { if (hasMore.value && !props.refreshing) emit('update', 
 .ed-entry-item { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
 .ed-entry-tag { padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--ink-3); }
 
-.ed-more { display: flex; justify-content: center; padding: 8px 0 4px; }
+.ed-more { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; padding: 8px 0 4px; }
 .ed-skel-wrap { display: grid; gap: 18px; padding-top: 8px; }
 .ed-skel { height: 76px; border-radius: var(--ed-radius, 14px); background: linear-gradient(90deg, var(--surface-2), color-mix(in srgb, var(--surface-2) 55%, transparent), var(--surface-2)); background-size: 200% 100%; animation: ed-shimmer 1.4s ease-in-out infinite; }
 .ed-empty { padding: 60px 0; text-align: center; }

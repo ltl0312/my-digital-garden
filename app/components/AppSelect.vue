@@ -158,7 +158,7 @@ onBeforeUnmount(() => {
       :class="[
         size === 'sm' ? 'px-2.5 py-1.5' : 'px-3 py-2',
         'text-ds-sm bg-surface-2 border-line-strong text-ink',
-        open ? 'border-accent/60' : 'hover:border-ink-3/40'
+        open ? 'border-[color:var(--accent-60)]' : 'hover:border-[color:var(--ink-3-40)]'
       ]"
       @click="open ? close(true) : openMenu()"
       @keydown="onKeydown"

@@ -100,7 +100,7 @@ const draftMinutes = computed(() => Math.max(1, Math.round(draft.value.length / 
         spellcheck="false"
         class="note-editor block w-full resize-y bg-transparent text-ink font-mono text-ds-sm leading-prose outline-none"
         :class="chrome === 'card'
-          ? 'h-[62vh] rounded-[12px] border border-line bg-surface-2 p-4 focus:border-accent/60'
+          ? 'h-[62vh] rounded-[12px] border border-line bg-surface-2 p-4 focus:border-[color:var(--accent-60)]'
           : 'h-[64vh] rounded-[8px] border border-transparent px-0 py-1 focus:border-transparent'"
       ></textarea>
       <div class="mt-3 flex items-center justify-between border-t border-line pt-2 text-ds-xs text-ink-3 font-mono">

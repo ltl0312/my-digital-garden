@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus, Search, ChevronDown, PanelLeft, Settings, KeyRound, LogOut, Sparkles, Sun, Moon, X } from 'lucide-vue-next'
+import { Plus, Search, ChevronDown, PanelLeft, Settings, KeyRound, LogOut, Sparkles, Sun, Moon, X, Compass } from 'lucide-vue-next'
 
 /**
  * 方案 B（v2-editorial）骨架：**贴边轻量顶栏 + 覆盖式目录抽屉 + 一条阅读轴**。
@@ -17,7 +17,7 @@ const { restoreShellScroll } = useAppVersion()
 const { me } = useAuth()
 const { canManage } = useRoles()
 const { createAndOpen } = useCreateNote()
-const { tree, treePending, reloadTree, totalNotes, sections, tagGroups, stats } = useFacets()
+const { tree, treePending, treeError, tagsPending, sectionsPending, sectionsError, reloadTree, totalNotes, sections, tagGroups, stats } = useFacets()
 const { open: suggestReviewOpen, onlyIds: suggestReviewOnlyIds } = useSuggestionReview()
 const route = useRoute()
 const { isNarrow } = useViewport()
@@ -133,12 +133,14 @@ watch(() => route.fullPath, () => {
     <div class="skin-ambient" aria-hidden="true"></div>
     <header class="ed-head shrink-0" :class="{ 'is-scrolled': scrolled || drawerOpen }">
       <button type="button" class="ed-icon-btn" data-ed-drawer aria-label="目录" :aria-expanded="drawerOpen" @click="drawerOpen = !drawerOpen"><PanelLeft :size="17" /></button>
+      <NuxtLink to="/browse" class="ed-icon-btn" data-ed-browse title="分类" aria-label="分类"><Compass :size="17" /></NuxtLink>
       <div class="ed-head-title">
         <span class="ed-kicker" data-ed-dir>{{ dirLabel }}</span>
         <span class="ed-title" data-ed-title>{{ titleLabel }}</span>
       </div>
       <div class="ed-head-actions">
         <span v-if="updatedLabel" class="ed-updated" data-ed-updated>更新于 {{ updatedLabel }}</span>
+        <NuxtLink to="/browse" class="ed-icon-btn inline-flex items-center justify-center" data-ed-browse title="分类索引" aria-label="分类"><Compass :size="16" /></NuxtLink>
         <button type="button" class="ed-icon-btn" data-ed-search title="搜索（⌘K）" aria-label="搜索" @click="openSearch"><Search :size="16" /></button>
         <button v-if="canManage" type="button" class="ed-icon-btn" data-ed-new title="新建笔记" aria-label="新建笔记" @click="openNewNote"><Plus :size="17" /></button>
         <SkinToggle class="hidden lg:inline-flex" />
@@ -167,13 +169,13 @@ watch(() => route.fullPath, () => {
 
     <!-- 覆盖式目录抽屉：浮在正文之上，收起时不占宽度（A 的树是挤压式的，这是结构差异） -->
     <div v-if="drawerOpen" class="ed-scrim" @click="drawerOpen = false"></div>
-    <aside class="ed-drawer" :class="{ 'is-open': drawerOpen }" data-ed-drawer-panel :aria-hidden="!drawerOpen">
+    <aside class="ed-drawer" :class="{ 'is-open': drawerOpen }" data-ed-drawer-panel :aria-hidden="!drawerOpen" :inert="!drawerOpen">
       <div class="ed-drawer-head">
         <span class="text-ds-xs font-semibold tracking-wide text-ink-2">目录</span>
         <button type="button" class="ed-icon-btn" aria-label="收起目录" @click="drawerOpen = false"><X :size="16" /></button>
       </div>
       <div class="ed-drawer-body">
-        <ContextSidebar :tree="(tree as any)?.tree || []" :sections="sections" :tag-groups="tagGroups" :stats="stats" :total-notes="totalNotes" :can-manage="canManage" :active-tag="typeof route.query.tag === 'string' ? route.query.tag : ''" :active-dir="typeof route.query.dir === 'string' ? route.query.dir : ''" :current-slug="currentSlug" :tree-pending="treePending" @reload-tree="reloadTree" />
+        <ContextSidebar :tree="(tree as any)?.tree || []" :sections="sections" :tag-groups="tagGroups" :stats="stats" :total-notes="totalNotes" :can-manage="canManage" :active-tag="typeof route.query.tag === 'string' ? route.query.tag : ''" :active-dir="typeof route.query.dir === 'string' ? route.query.dir : ''" :current-slug="currentSlug" :tree-pending="treePending" :tree-error="!!treeError" :tags-pending="tagsPending" :sections-pending="sectionsPending" :sections-error="!!sectionsError" @reload-tree="reloadTree" />
       </div>
     </aside>
 
@@ -252,7 +254,7 @@ watch(() => route.fullPath, () => {
   flex-direction: column;
   background: var(--surface);
   border-right: 1px solid var(--line);
-  box-shadow: var(--shadow-ds3, 0 18px 48px rgba(0,0,0,.18));
+  box-shadow: var(--shadow-3);
   transform: translateX(-102%);
   opacity: 0;
   transition: transform var(--ed-motion) var(--ed-ease), opacity var(--ed-motion) var(--ed-ease);
@@ -261,7 +263,7 @@ watch(() => route.fullPath, () => {
 .ed-drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px 6px; }
 .ed-drawer-body { flex: 1; min-height: 0; overflow-y: auto; }
 .ed-search-layer { position: fixed; inset: 0; z-index: 50; display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; background: color-mix(in srgb, var(--ink) 30%, transparent); animation: ed-fade 160ms var(--ed-ease); }
-.ed-search-card { width: min(640px, 92vw); background: var(--surface); border: 1px solid var(--line); border-radius: var(--ed-radius); box-shadow: var(--shadow-ds3, 0 18px 48px rgba(0,0,0,.2)); padding: 8px; }
+.ed-search-card { width: min(640px, 92vw); background: var(--surface); border: 1px solid var(--line); border-radius: var(--ed-radius); box-shadow: var(--shadow-3); padding: 8px; }
 .ed-search-row { display: flex; align-items: center; gap: 6px; }
 @keyframes ed-fade { from { opacity: 0 } to { opacity: 1 } }
 @media (max-width: 639px) {

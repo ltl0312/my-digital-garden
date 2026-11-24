@@ -432,7 +432,7 @@ useHead({
         <!-- 恢复本地草稿（进页面 / 点编辑时命中未保存草稿才有） -->
         <div
           v-if="draftRestored"
-          class="mb-4 px-3.5 py-2.5 rounded-card border border-accent/40 bg-surface-2 flex items-center gap-2"
+          class="mb-4 px-3.5 py-2.5 rounded-card border border-[color:var(--accent-40)] bg-surface-2 flex items-center gap-2"
         >
           <History class="w-4 h-4 text-accent-text shrink-0" />
           <p class="flex-1 text-ds-sm text-ink-2 leading-summary">已恢复上次未保存的编辑</p>
@@ -486,7 +486,7 @@ useHead({
         <div v-else-if="editing">
           <textarea
             v-model="draft"
-            class="w-full h-[62vh] p-4 rounded-card bg-surface-2 border border-line-strong font-mono text-ds-sm leading-prose text-ink focus:border-accent/60 resize-y transition-colors duration-micro"
+            class="w-full h-[62vh] p-4 rounded-card bg-surface-2 border border-line-strong font-mono text-ds-sm leading-prose text-ink focus:border-[color:var(--accent-60)] resize-y transition-colors duration-micro"
             spellcheck="false"
           ></textarea>
           <div class="mt-2 flex items-center justify-between text-ds-xs text-ink-3 font-mono">
@@ -527,7 +527,7 @@ useHead({
           <input
             v-model="metaInput"
             placeholder="输入标签后回车"
-            class="w-full px-3 py-2 rounded-ctl bg-surface-2 border border-line-strong text-ds-sm text-ink placeholder-ink-3 focus:border-accent/60 transition-colors duration-micro"
+            class="w-full px-3 py-2 rounded-ctl bg-surface-2 border border-line-strong text-ds-sm text-ink placeholder-ink-3 focus:border-[color:var(--accent-60)] transition-colors duration-micro"
             @keydown.enter.prevent="addMetaTag"
           />
         </div>

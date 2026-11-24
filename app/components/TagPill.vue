@@ -23,7 +23,7 @@ const label = computed(() => props.name.includes('/') ? props.name.split('/').sl
     class="tap-y inline-flex items-center gap-1 h-[22px] px-2 rounded-full border text-ds-xs transition-colors duration-micro"
     :class="active
       ? 'bg-accent text-[var(--accent-ink)] border-transparent font-semibold'
-      : 'border-line text-ink-2 hover:border-accent/40 hover:text-accent-text'"
+      : 'border-line text-ink-2 hover:border-[color:var(--accent-40)] hover:text-accent-text'"
     :title="name"
   >
     <span>#{{ label }}</span>
@@ -35,7 +35,7 @@ const label = computed(() => props.name.includes('/') ? props.name.split('/').sl
     class="tap-y inline-flex items-center gap-1 h-[22px] px-2 rounded-full border text-ds-xs transition-colors duration-micro"
     :class="active
       ? 'bg-accent text-[var(--accent-ink)] border-transparent font-semibold'
-      : 'border-line text-ink-2 hover:border-accent/40 hover:text-accent-text'"
+      : 'border-line text-ink-2 hover:border-[color:var(--accent-40)] hover:text-accent-text'"
     :title="name"
     :aria-pressed="active"
   >

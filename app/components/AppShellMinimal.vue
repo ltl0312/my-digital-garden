@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus, ChevronDown, Settings, KeyRound, LogOut, Menu as MenuIcon, Sparkles, Sun, Moon } from 'lucide-vue-next'
+import { Plus, ChevronDown, Settings, KeyRound, LogOut, Menu as MenuIcon, Sparkles, Sun, Moon, FileText, Compass } from 'lucide-vue-next'
 
 const { isDark, toggleTheme } = useTheme()
 const { skin, setSkin } = useSkin()
@@ -9,7 +9,7 @@ const { canManage } = useRoles()
 const { openDialog: openImportDialog } = useImportDialog()
 const { createAndOpen } = useCreateNote()
 const { open: suggestReviewOpen, onlyIds: suggestReviewOnlyIds } = useSuggestionReview()
-const { tree, treePending, reloadTree, totalNotes, sections, tagGroups, stats } = useFacets()
+const { tree, treePending, treeError, tagsPending, sectionsPending, sectionsError, reloadTree, totalNotes, sections, tagGroups, stats } = useFacets()
 const route = useRoute()
 const { isNarrow } = useViewport()
 
@@ -107,7 +107,6 @@ onBeforeUnmount(() => {
           data-header-actions
           class="sm:hidden flex items-center gap-1 shrink-0 empty:hidden"
         ></div>
-        <AppStyleSelector compact class="hidden md:block" />
         <SkinToggle class="hidden xl:inline-flex" />
         <button class="w-9 h-9 rounded-ctl inline-flex items-center justify-center text-ink-3 hover:text-ink hover:bg-surface-2" :title="isDark ? '切换到亮色' : '切换到暗色'" :aria-label="isDark ? '切换到亮色' : '切换到暗色'" @click="toggleTheme()"><Sun v-if="isDark" :size="16" /><Moon v-else :size="16" /></button>
         <div v-if="canManage" class="relative shrink-0" data-create-menu>
@@ -122,7 +121,7 @@ onBeforeUnmount(() => {
           <div v-if="userMenuOpen" class="absolute right-0 mt-2 w-52 rounded-card bg-surface border border-line shadow-ds3 p-1 z-50" :role="isNarrow ? 'dialog' : 'menu'" :aria-label="isNarrow ? '账户设置' : undefined">
             <div class="px-2.5 py-2 text-ds-xs text-ink-3 truncate">{{ accountLabel }}</div>
             <button class="w-full text-left px-2.5 py-2 rounded-ctl text-ds-sm hover:bg-surface-2 flex items-center gap-2" :role="isNarrow ? undefined : 'menuitem'" @click="onUserSelect('account')"><component :is="canManage ? Settings : KeyRound" :size="14" />{{ canManage ? '管理后台' : '我的密钥' }}</button>
-            <div class="px-2.5 py-2 md:hidden"><AppStyleSelector /></div>
+            <div class="px-2.5 py-2"><AppStyleSelector /></div>
             <button class="w-full text-left px-2.5 py-2 rounded-ctl text-ds-sm hover:bg-surface-2 flex items-center gap-2" :role="isNarrow ? undefined : 'menuitem'" @click="onUserSelect('skin')"><Sparkles :size="14" />主题：{{ skinLabel }}</button>
             <button class="w-full text-left px-2.5 py-2 rounded-ctl text-ds-sm hover:bg-surface-2 flex items-center gap-2" :role="isNarrow ? undefined : 'menuitem'" @click="onUserSelect('theme')"><component :is="isDark ? Sun : Moon" :size="14" />{{ isDark ? '切换到亮色' : '切换到暗色' }}</button>
             <button class="w-full text-left px-2.5 py-2 rounded-ctl text-ds-sm text-danger hover:bg-surface-2 flex items-center gap-2" :role="isNarrow ? undefined : 'menuitem'" @click="onUserSelect('logout')"><LogOut :size="14" />退出登录</button>
@@ -133,13 +132,13 @@ onBeforeUnmount(() => {
 
     <div class="flex-1 min-h-0 flex relative">
       <aside class="minimal-rail hidden lg:flex flex-col items-center gap-2 py-4 border-r border-line bg-surface shrink-0">
-        <NuxtLink to="/notes" class="minimal-rail-link" title="全部笔记" aria-label="全部笔记"><span class="rail-mark">N</span></NuxtLink>
-        <NuxtLink to="/browse" class="minimal-rail-link" title="分类浏览" aria-label="分类浏览"><span class="rail-mark">⌘</span></NuxtLink>
+        <NuxtLink to="/notes" class="minimal-rail-link" title="全部笔记" aria-label="全部笔记"><FileText :size="17" /></NuxtLink>
+        <NuxtLink to="/browse" class="minimal-rail-link" title="分类浏览" aria-label="分类浏览"><Compass :size="17" /></NuxtLink>
         <NuxtLink v-if="canManage" to="/admin" class="minimal-rail-link" title="管理后台" aria-label="管理后台"><Settings :size="17" /></NuxtLink>
       </aside>
       <div v-if="isNarrow && drawerOpen" class="fixed inset-0 z-40 bg-black/30" @click="drawerOpen = false"></div>
       <aside class="minimal-tree" :class="[isNarrow ? 'fixed inset-y-0 left-0 z-50 shadow-ds3' : '', drawerOpen ? 'is-open' : '']" :style="{ top: isNarrow ? 'var(--header-h)' : undefined }">
-        <ContextSidebar :tree="(tree as any)?.tree || []" :sections="sections" :tag-groups="tagGroups" :stats="stats" :total-notes="totalNotes" :can-manage="canManage" :active-tag="activeTag" :active-dir="activeDir" :current-slug="currentSlug" :tree-pending="treePending" @reload-tree="reloadTree" />
+        <ContextSidebar :tree="(tree as any)?.tree || []" :sections="sections" :tag-groups="tagGroups" :stats="stats" :total-notes="totalNotes" :can-manage="canManage" :active-tag="activeTag" :active-dir="activeDir" :current-slug="currentSlug" :tree-pending="treePending" :tree-error="!!treeError" :tags-pending="tagsPending" :sections-pending="sectionsPending" :sections-error="!!sectionsError" @reload-tree="reloadTree" />
       </aside>
       <main ref="scrollEl" data-scroll-root class="minimal-main flex-1 min-w-0 h-full overflow-y-auto">
         <div class="minimal-page-frame"><slot /></div>

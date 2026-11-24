@@ -106,7 +106,7 @@ const onBlur = () => { setTimeout(() => { open.value = false }, 120) }
   <div class="omnibar relative flex-1 min-w-0" :class="props.compact ? 'max-w-none' : 'max-w-[640px]'">
     <div
       class="flex items-center gap-2 h-9 px-2.5 rounded-pill border bg-surface-2 transition-shadow duration-micro"
-      :class="open ? 'border-accent/45 shadow-[0_0_0_3px_var(--accent-soft)]' : 'border-line'"
+      :class="open ? 'border-[color:var(--accent-45)] shadow-[0_0_0_3px_var(--accent-soft)]' : 'border-line'"
     >
       <Search :size="15" class="text-ink-3 shrink-0" />
       <input

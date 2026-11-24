@@ -223,8 +223,8 @@ const startImport = async () => {
 
 const close = () => { open.value = false }
 const statusMeta = {
-  ok: { label: '可导入', cls: 'text-accent-text bg-accent/10 border-accent/30' },
-  bad: { label: '超限', cls: 'text-danger bg-danger/10 border-danger/30' },
+  ok: { label: '可导入', cls: 'text-accent-text bg-[var(--accent-10)] border-[color:var(--accent-30)]' },
+  bad: { label: '超限', cls: 'text-danger bg-[var(--danger-10)] border-[color:var(--danger-30)]' },
   skip: { label: '跳过', cls: 'text-ink-2 bg-surface-3 border-line-strong' }
 } as const
 </script>
@@ -251,13 +251,13 @@ const statusMeta = {
           <!-- ① 选择来源 -->
           <section>
             <h3 class="text-sm font-semibold text-ink mb-2 flex items-center gap-2">
-              <span class="w-5 h-5 rounded-full bg-accent/15 text-accent-text text-ds-xs flex items-center justify-center font-mono">1</span>
+              <span class="w-5 h-5 rounded-full bg-[var(--accent-15)] text-accent-text text-ds-xs flex items-center justify-center font-mono">1</span>
               选择来源
               <span v-if="items.length" class="text-ds-xs font-normal text-ink-2">已选 {{ items.length }} 个文件</span>
             </h3>
             <div
               class="rounded-card border-2 border-dashed transition-colors p-5 text-center"
-              :class="dragging ? 'border-accent bg-accent/5' : 'border-line-strong'"
+              :class="dragging ? 'border-accent bg-[var(--accent-5)]' : 'border-line-strong'"
               @dragover.prevent="dragging = true"
               @dragleave.prevent="dragging = false"
               @drop.prevent="onDrop"
@@ -265,10 +265,10 @@ const statusMeta = {
               <Upload class="w-6 h-6 mx-auto mb-2 text-ink-3" />
               <p class="text-xs text-ink-2 mb-3">拖拽文件或整个文件夹到此处（支持 .md / .markdown / .txt）</p>
               <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2">
-                <button class="px-3 py-1.5 rounded-ctl text-xs border border-line bg-surface hover:border-accent/50 transition-colors flex items-center justify-center gap-1.5" @click="fileInput?.click();">
+                <button class="px-3 py-1.5 rounded-ctl text-xs border border-line bg-surface hover:border-[color:var(--accent-50)] transition-colors flex items-center justify-center gap-1.5" @click="fileInput?.click();">
                   <FileText class="w-3.5 h-3.5" />选择文件
                 </button>
-                <button class="px-3 py-1.5 rounded-ctl text-xs border border-line bg-surface hover:border-accent/50 transition-colors flex items-center justify-center gap-1.5" @click="dirInput?.click();">
+                <button class="px-3 py-1.5 rounded-ctl text-xs border border-line bg-surface hover:border-[color:var(--accent-50)] transition-colors flex items-center justify-center gap-1.5" @click="dirInput?.click();">
                   <FolderUp class="w-3.5 h-3.5" />选择文件夹
                 </button>
               </div>
@@ -281,7 +281,7 @@ const statusMeta = {
           <!-- ② 目标位置 -->
           <section>
             <h3 class="text-sm font-semibold text-ink mb-2 flex items-center gap-2">
-              <span class="w-5 h-5 rounded-full bg-accent/15 text-accent-text text-ds-xs flex items-center justify-center font-mono">2</span>
+              <span class="w-5 h-5 rounded-full bg-[var(--accent-15)] text-accent-text text-ds-xs flex items-center justify-center font-mono">2</span>
               目标位置
             </h3>
             <div class="grid sm:grid-cols-2 gap-3">
@@ -295,7 +295,7 @@ const statusMeta = {
                   v-model="subDir"
                   placeholder="如：2026 新导入"
                   class="px-3 py-2 rounded-ctl bg-surface-2 border text-sm text-ink"
-                  :class="subDirError ? 'border-danger/60' : 'border-line-strong'"
+                  :class="subDirError ? 'border-[color:var(--danger-60)]' : 'border-line-strong'"
                   @input="validateSubDir"
                 />
                 <span v-if="subDirError" class="text-ds-xs text-danger">{{ subDirError }}</span>
@@ -311,32 +311,32 @@ const statusMeta = {
           <!-- ③ 大小校验 -->
           <section>
             <h3 class="text-sm font-semibold text-ink mb-2 flex items-center gap-2">
-              <span class="w-5 h-5 rounded-full bg-accent/15 text-accent-text text-ds-xs flex items-center justify-center font-mono">3</span>
+              <span class="w-5 h-5 rounded-full bg-[var(--accent-15)] text-accent-text text-ds-xs flex items-center justify-center font-mono">3</span>
               大小校验
               <span
                 v-if="items.length"
                 class="text-ds-xs px-2 py-0.5 rounded-full border"
-                :class="blocked ? 'text-danger bg-danger/10 border-danger/30' : 'text-accent-text bg-accent/10 border-accent/30'"
+                :class="blocked ? 'text-danger bg-[var(--danger-10)] border-[color:var(--danger-30)]' : 'text-accent-text bg-[var(--accent-10)] border-[color:var(--accent-30)]'"
               >{{ blocked ? '已阻止' : '校验通过' }}</span>
             </h3>
 
             <!-- 阻断横幅：把"为什么挡住"说完整 -->
-            <div v-for="b in check.blocks" :key="b.kind" class="mb-2 rounded-card border border-danger/40 bg-danger/10 px-3 py-2">
+            <div v-for="b in check.blocks" :key="b.kind" class="mb-2 rounded-card border border-[color:var(--danger-40)] bg-[var(--danger-10)] px-3 py-2">
               <p class="text-xs font-semibold text-danger flex items-center gap-1.5">
                 <AlertTriangle class="w-3.5 h-3.5" />已阻止导入：{{ b.title }}
               </p>
-              <p v-if="b.over" class="text-ds-xs text-danger/90 mt-1 font-mono">
+              <p v-if="b.over" class="text-ds-xs text-[color:var(--danger-90)] mt-1 font-mono">
                 {{ b.kind === 'total' ? `待导入合计 ${fmtBytes(check.stats.willTotal)}　超出 ${fmtBytes(b.over)}` : '' }}
                 {{ b.kind === 'count' ? `待导入 ${check.stats.willImport} 个文件　超出 ${b.over} 个` : '' }}
               </p>
               <ul v-if="b.rows.length" class="mt-1 space-y-0.5">
-                <li v-for="r in b.rows.slice(0, 8)" :key="r.relPath" class="text-ds-xs font-mono text-danger/90">
+                <li v-for="r in b.rows.slice(0, 8)" :key="r.relPath" class="text-ds-xs font-mono text-[color:var(--danger-90)]">
                   {{ r.relPath }}　{{ fmtBytes(r.size) }}{{ r.over ? ` · 超出 ${fmtBytes(r.over)}` : '' }} · {{ r.why }}
                 </li>
               </ul>
-              <p v-if="b.kind === 'file'" class="text-ds-xs text-danger/80 mt-1">单个文件超限无法通过分批绕过，需先在本地拆分。</p>
-              <p v-if="b.kind === 'total'" class="text-ds-xs text-danger/80 mt-1">可分批导入（每批小于上限）。</p>
-              <p v-if="b.kind === 'dup'" class="text-ds-xs text-danger/80 mt-1">可在结构树里右键重命名旧笔记，或换一个子文件夹。</p>
+              <p v-if="b.kind === 'file'" class="text-ds-xs text-[color:var(--danger-80)] mt-1">单个文件超限无法通过分批绕过，需先在本地拆分。</p>
+              <p v-if="b.kind === 'total'" class="text-ds-xs text-[color:var(--danger-80)] mt-1">可分批导入（每批小于上限）。</p>
+              <p v-if="b.kind === 'dup'" class="text-ds-xs text-[color:var(--danger-80)] mt-1">可在结构树里右键重命名旧笔记，或换一个子文件夹。</p>
             </div>
 
             <template v-if="items.length">
@@ -382,10 +382,10 @@ const statusMeta = {
           <!-- ④ 导入结果 -->
           <section v-if="result">
             <h3 class="text-sm font-semibold text-ink mb-2 flex items-center gap-2">
-              <span class="w-5 h-5 rounded-full bg-accent/15 text-accent-text text-ds-xs flex items-center justify-center font-mono">4</span>
+              <span class="w-5 h-5 rounded-full bg-[var(--accent-15)] text-accent-text text-ds-xs flex items-center justify-center font-mono">4</span>
               导入结果
             </h3>
-            <div class="rounded-card border px-3 py-3" :class="result.ok ? 'border-accent/40 bg-accent/5' : 'border-danger/40 bg-danger/10'">
+            <div class="rounded-card border px-3 py-3" :class="result.ok ? 'border-[color:var(--accent-40)] bg-[var(--accent-5)]' : 'border-[color:var(--danger-40)] bg-[var(--danger-10)]'">
               <p v-if="result.ok" class="text-xs text-ink flex items-center gap-1.5">
                 <Check class="w-3.5 h-3.5 text-accent-text" />
                 成功 {{ result.written }} 篇 · 写入 {{ fmtBytes(result.writtenBytes) }} · 目标目录
@@ -435,8 +435,8 @@ const statusMeta = {
             <template v-else>导入只在通过校验后才会写入 vault</template>
           </p>
           <div class="flex items-center gap-2 w-full sm:w-auto">
-            <button v-if="!result" class="flex-1 sm:flex-none px-3 py-2 rounded-ctl text-xs border border-line bg-surface hover:border-accent/50 transition-colors" @click="reset">清空选择</button>
-            <button class="flex-1 sm:flex-none px-3 py-2 rounded-ctl text-xs border border-line bg-surface hover:border-accent/50 transition-colors" @click="close">
+            <button v-if="!result" class="flex-1 sm:flex-none px-3 py-2 rounded-ctl text-xs border border-line bg-surface hover:border-[color:var(--accent-50)] transition-colors" @click="reset">清空选择</button>
+            <button class="flex-1 sm:flex-none px-3 py-2 rounded-ctl text-xs border border-line bg-surface hover:border-[color:var(--accent-50)] transition-colors" @click="close">
               {{ result ? '关闭' : '取消' }}
             </button>
             <button

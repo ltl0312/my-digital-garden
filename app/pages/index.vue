@@ -31,6 +31,7 @@ const { data: list, error: recentError, refresh: refreshRecent } = await useAsyn
 )
 
 const { tags, tagsPending, stats, overview } = useFacets()
+const { isWorkbench } = useAppVersion()
 
 const total = computed(() => stats.value.total)
 const sectionBuckets = computed<Bucket[]>(() => (overview.value as any)?.sections || [])
@@ -82,7 +83,23 @@ useHead({ title: '拾光' })
 </script>
 
 <template>
-  <div class="max-w-[1120px] mx-auto px-4 sm:px-6 py-10">
+  <!-- C 工作台：右栏只有 ~700px，而中栏已经是一份全库列表 —— 首页再铺一遍列表/标签云就是同一份数据看三次。
+       这里改成「一眼看全库结构」：一行数字 + 分类索引，选中即落到中栏筛选。 -->
+  <div v-if="isWorkbench" class="wb-home" data-wb-home>
+    <header class="wb-home-head">
+      <p class="wb-home-kicker">Non-linear Knowledge Sanctuary</p>
+      <h1 class="wb-home-title">拾光</h1>
+      <dl class="wb-home-stats">
+        <div><dt>笔记</dt><dd>{{ stats.total }}</dd></div>
+        <div><dt>双向链接</dt><dd>{{ stats.links }}</dd></div>
+        <div><dt>孤立</dt><dd>{{ stats.isolated }}</dd></div>
+        <div><dt>分类目录</dt><dd>{{ sectionBuckets.length }}</dd></div>
+      </dl>
+    </header>
+    <FacetIndex compact />
+  </div>
+
+  <div v-else class="max-w-[1120px] mx-auto px-4 sm:px-6 py-10">
     <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px] gap-10">
       <!-- 主列 -->
       <div class="min-w-0">
@@ -118,7 +135,7 @@ useHead({ title: '拾光' })
             v-for="s in stats4"
             :key="s.label"
             :to="s.to"
-            class="px-4 py-3 rounded-card border border-line bg-surface hover:border-accent/40 transition-colors duration-base"
+            class="px-4 py-3 rounded-card border border-line bg-surface hover:border-[color:var(--accent-40)] transition-colors duration-base"
           >
             <p class="text-ds-2xl font-bold text-ink leading-title tabular-nums">{{ s.value }}</p>
             <p class="text-ds-xs text-ink-3 mt-0.5 flex items-center gap-1">
@@ -172,7 +189,7 @@ useHead({ title: '拾光' })
               v-for="d in visibleSections"
               :key="d.key"
               :to="browseTo('dir', d.key)"
-              class="group relative overflow-hidden px-4 py-3.5 rounded-card border border-line bg-surface hover:border-accent/50 transition-colors duration-base"
+              class="group relative overflow-hidden px-4 py-3.5 rounded-card border border-line bg-surface hover:border-[color:var(--accent-50)] transition-colors duration-base"
               :style="{ '--h': `var(${typeHueOf(d.key)})` }"
             >
               <span class="absolute inset-x-0 top-0 h-[3px] hue-bar" aria-hidden="true"></span>
@@ -209,7 +226,7 @@ useHead({ title: '拾光' })
               v-for="t in typeBuckets"
               :key="t.key"
               :to="browseTo('type', t.key)"
-              class="group relative overflow-hidden px-4 py-3.5 rounded-card border border-line bg-surface hover:border-accent/50 transition-colors duration-base"
+              class="group relative overflow-hidden px-4 py-3.5 rounded-card border border-line bg-surface hover:border-[color:var(--accent-50)] transition-colors duration-base"
               :style="{ '--h': `var(${typeHue(t.key)})` }"
             >
               <span class="absolute inset-x-0 top-0 h-[3px] hue-bar" aria-hidden="true"></span>
@@ -235,7 +252,7 @@ useHead({ title: '拾光' })
             <li v-for="m in maturityBuckets" :key="m.key">
               <NuxtLink
                 :to="browseTo('maturity', m.key)"
-                class="flex items-center gap-3 px-4 py-3 rounded-card border border-line bg-surface hover:border-accent/50 transition-colors duration-base"
+                class="flex items-center gap-3 px-4 py-3 rounded-card border border-line bg-surface hover:border-[color:var(--accent-50)] transition-colors duration-base"
                 :style="{ '--h': `var(${maturityHue(m.key)})` }"
               >
                 <span class="text-ds-sm font-semibold text-ink w-16 shrink-0 flex items-center gap-1.5">
@@ -326,3 +343,14 @@ useHead({ title: '拾光' })
     </div>
   </div>
 </template>
+
+<style scoped>
+/* C 工作台里的首页：右栏 ~700px，只承担「一眼看全库结构」这一件事 */
+.wb-home { max-width: 720px; margin: 0 auto; padding: 24px 20px 40px; }
+.wb-home-kicker { font-family: var(--font-serif, ui-serif, Georgia, serif); font-style: italic; font-size: var(--fs-12); color: var(--accent-text); }
+.wb-home-title { margin-top: 2px; font-size: 24px; font-weight: 800; letter-spacing: -0.01em; color: var(--ink); }
+.wb-home-stats { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 10px; }
+.wb-home-stats > div { display: flex; align-items: baseline; gap: 6px; }
+.wb-home-stats dt { font-size: var(--fs-11); color: var(--ink-3); }
+.wb-home-stats dd { font-size: var(--fs-13); font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+</style>

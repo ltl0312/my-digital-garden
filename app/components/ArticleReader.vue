@@ -125,7 +125,7 @@ watch(() => props.note?.slug, (s) => { void loadNeighbors(String(s || '')) })
       aria-label="笔记路径"
     >
       <template v-for="(c, i) in crumbs" :key="i">
-        <span v-if="i > 0" class="text-ink-3/50">/</span>
+        <span v-if="i > 0" class="text-[color:var(--ink-3-50)]">/</span>
         <NuxtLink
           v-if="c.to"
           :to="c.to"
@@ -183,7 +183,7 @@ watch(() => props.note?.slug, (s) => { void loadNeighbors(String(s || '')) })
           v-for="link in note.incoming"
           :key="link.source.slug"
           :to="`/notes/${String(link.source.slug).split('/').map(encodeURIComponent).join('/')}`"
-          class="p-3.5 rounded-card border border-line bg-surface hover:border-accent/40 hover:shadow-ds1 transition-all duration-base group"
+          class="p-3.5 rounded-card border border-line bg-surface hover:border-[color:var(--accent-40)] hover:shadow-ds1 transition-all duration-base group"
         >
           <div class="flex items-start justify-between gap-2 mb-1.5">
             <span class="text-ds-sm font-semibold text-ink group-hover:text-accent-text transition-colors duration-micro leading-snug">
@@ -208,7 +208,7 @@ watch(() => props.note?.slug, (s) => { void loadNeighbors(String(s || '')) })
         <NuxtLink
           v-if="neighbors.prev"
           :to="noteHref(neighbors.prev.slug)"
-          class="flex flex-col gap-1 p-3.5 rounded-card border border-line bg-surface hover:border-accent/40 hover:shadow-ds1 transition-all duration-base group"
+          class="flex flex-col gap-1 p-3.5 rounded-card border border-line bg-surface hover:border-[color:var(--accent-40)] hover:shadow-ds1 transition-all duration-base group"
         >
           <span class="inline-flex items-center gap-1 text-ds-xs text-ink-3">
             <ArrowLeft class="w-3 h-3" />上一篇
@@ -228,7 +228,7 @@ watch(() => props.note?.slug, (s) => { void loadNeighbors(String(s || '')) })
         <NuxtLink
           v-if="neighbors.next"
           :to="noteHref(neighbors.next.slug)"
-          class="flex flex-col gap-1 p-3.5 rounded-card border border-line bg-surface hover:border-accent/40 hover:shadow-ds1 transition-all duration-base group sm:items-end sm:text-right"
+          class="flex flex-col gap-1 p-3.5 rounded-card border border-line bg-surface hover:border-[color:var(--accent-40)] hover:shadow-ds1 transition-all duration-base group sm:items-end sm:text-right"
         >
           <span class="inline-flex items-center gap-1 text-ds-xs text-ink-3">
             下一篇<ArrowRight class="w-3 h-3" />

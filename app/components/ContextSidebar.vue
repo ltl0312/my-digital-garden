@@ -26,6 +26,9 @@ const props = defineProps<{
   treeError?: boolean
   /** 标签同样是客户端取数（见 useFacets）：首帧给骨架，别显示成「没有标签」 */
   tagsPending?: boolean
+  /** 目录面板（/api/overview 的 sections）是否还在加载 / 失败了 */
+  sectionsPending?: boolean
+  sectionsError?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -77,6 +80,8 @@ const resetQuery = () => {
 // Vue 会报 hydration mismatch 并退化成整树重渲染。用 mounted 把首帧钉成同一形态。
 const mounted = ref(false)
 onMounted(() => { mounted.value = true })
+/** 目录面板失败后的手动重试：overview 是 useAsyncData 的具名键，直接刷新它 */
+const reloadOverview = () => { void refreshNuxtData('overview') }
 
 const PANELS: { key: Panel; label: string; icon: any }[] = [
   { key: 'tree', label: '结构', icon: FolderTree },
@@ -433,7 +438,7 @@ const onMenuBlocked = (item: MenuItem) => {
           :value="queryInput"
           type="text"
           placeholder="过滤笔记…"
-          class="w-full bg-surface border border-line-strong-strong rounded-ctl pl-8 pr-7 py-1.5 text-ds-sm text-ink placeholder-ink-3 focus:border-accent transition-colors duration-micro"
+          class="w-full bg-surface border border-line-strong rounded-ctl pl-8 pr-7 py-1.5 text-ds-sm text-ink placeholder-ink-3 focus:border-accent transition-colors duration-micro"
           @input="onQueryInput"
           @compositionstart="onQueryCompositionStart"
           @compositionend="onQueryCompositionEnd"
@@ -479,7 +484,7 @@ const onMenuBlocked = (item: MenuItem) => {
           <!-- 说清「只是这棵树里没有」，并给出全库搜索这条路（注释必须在本元素内：
                夹在 v-else-if 分支之间的注释会让 Vue 认为链被断开，编译报错） -->
           <p class="text-xs text-ink-3">当前树中没有匹配</p>
-          <p class="text-ds-xs font-mono text-ink-3/80 break-all">「{{ filterKeyword }}」</p>
+          <p class="text-ds-xs font-mono text-[color:var(--ink-3-80)] break-all">「{{ filterKeyword }}」</p>
           <button
             class="text-xs text-accent-text hover:underline transition-colors duration-micro"
             @click="searchAllNotes"
@@ -494,7 +499,19 @@ const onMenuBlocked = (item: MenuItem) => {
           :current-slug="currentSlug"
         />
       </template>
-      <FacetList v-else-if="panel === 'dir'" :facets="sections" :active-dir="activeDir" />
+      <template v-else-if="panel === 'dir'">
+        <!-- 目录面板走 /api/overview：没回来之前不能先说「未发现目录」 -->
+        <ul v-if="!sections.length && (sectionsPending || !mounted)" class="space-y-1.5 px-1 py-2" aria-busy="true">
+          <li v-for="i in 6" :key="i" class="h-6 rounded-xs bg-surface-3 animate-pulse" />
+        </ul>
+        <div v-else-if="!sections.length && sectionsError" class="px-2 py-6 text-center space-y-2">
+          <p class="text-xs text-ink-3">分类目录没能加载出来</p>
+          <button class="text-xs text-accent-text hover:underline transition-colors duration-micro" @click="reloadOverview">
+            重试
+          </button>
+        </div>
+        <FacetList v-else :facets="sections" :active-dir="activeDir" />
+      </template>
       <template v-else>
         <ul v-if="!tagGroups.length && (tagsPending || !mounted)" class="space-y-2 px-1 py-2" aria-busy="true">
           <li v-for="i in 8" :key="i" class="h-5 rounded-xs bg-surface-3 animate-pulse" />

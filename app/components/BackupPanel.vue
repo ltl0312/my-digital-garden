@@ -82,7 +82,7 @@ const kindLabel = (k: string) =>
 const kindClass = (k: string) =>
   k === 'manual'
     ? 'border-line text-ink-3'
-    : 'border-accent/40 text-accent-text bg-[var(--accent-soft)]'
+    : 'border-[color:var(--accent-40)] text-accent-text bg-[var(--accent-soft)]'
 
 const load = async () => {
   loading.value = true
@@ -324,7 +324,7 @@ onMounted(load)
             <component :is="expanded.has(m.id) ? ChevronDown : ChevronRight" class="w-3.5 h-3.5 text-ink-3 shrink-0" />
             <span class="text-ds-sm text-ink font-medium tabular-nums">{{ fmtTime(m.createdAt) }}</span>
             <span class="text-ds-xs px-1.5 py-0.5 rounded-full border" :class="kindClass(m.kind)">{{ kindLabel(m.kind) }}</span>
-            <span v-if="!m.complete" class="text-ds-xs px-1.5 py-0.5 rounded-full border border-danger/50 text-danger">未完成</span>
+            <span v-if="!m.complete" class="text-ds-xs px-1.5 py-0.5 rounded-full border border-[color:var(--danger-50)] text-danger">未完成</span>
           </button>
 
           <span class="text-ds-xs text-ink-3 font-mono shrink-0">
@@ -338,14 +338,14 @@ onMounted(load)
               @click="compareWithNeighbor(m)"
             >看差异</button>
             <button
-              class="px-2.5 py-1.5 rounded-ctl text-ds-xs border border-accent/40 text-accent-text hover:bg-[var(--accent-soft)] transition-colors duration-micro disabled:opacity-45 inline-flex items-center gap-1"
+              class="px-2.5 py-1.5 rounded-ctl text-ds-xs border border-[color:var(--accent-40)] text-accent-text hover:bg-[var(--accent-soft)] transition-colors duration-micro disabled:opacity-45 inline-flex items-center gap-1"
               :disabled="busyId === m.id || !m.complete"
               @click="restore(m)"
             >
               <RotateCcw v-if="busyId !== m.id" class="w-3 h-3" /><Loader2 v-else class="w-3 h-3 animate-spin" />恢复
             </button>
             <button
-              class="px-2 py-1.5 rounded-ctl text-ds-xs border border-danger/40 text-danger hover:bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] transition-colors duration-micro disabled:opacity-45"
+              class="px-2 py-1.5 rounded-ctl text-ds-xs border border-[color:var(--danger-40)] text-danger hover:bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] transition-colors duration-micro disabled:opacity-45"
               :disabled="busyId === m.id"
               title="删除这份备份"
               @click="remove(m)"

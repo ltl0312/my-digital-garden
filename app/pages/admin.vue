@@ -596,7 +596,7 @@ useHead({ title: '管理后台 · 拾光' })
         <div>
           <p class="text-ds-xs text-ink-3 mb-2">界面风格</p>
           <AppStyleSelector />
-          <p class="mt-2 text-ds-xs text-ink-3 leading-summary">可在 Classic 与 A · 极简之间切换；当前路由保持不变。</p>
+          <p class="mt-2 text-ds-xs text-ink-3 leading-summary">四套风格随时可切换：Classic / A · 极简 / B · 沉浸 / C · 工作台；切换时当前路由保持不变。</p>
         </div>
 
         <!-- 明暗 -->
@@ -626,7 +626,7 @@ useHead({ title: '管理后台 · 拾光' })
             <input
               v-model="label"
               placeholder="如：朋友小明"
-              class="w-full px-3 py-2 rounded-ctl bg-surface-2 border border-line-strong text-ds-sm text-ink placeholder-ink-3 focus:border-accent/60 transition-colors duration-micro"
+              class="w-full px-3 py-2 rounded-ctl bg-surface-2 border border-line-strong text-ds-sm text-ink placeholder-ink-3 focus:border-[color:var(--accent-60)] transition-colors duration-micro"
               @keyup.enter="createKey"
             />
           </label>
@@ -655,7 +655,7 @@ useHead({ title: '管理后台 · 拾光' })
         <!-- 生成结果：强调面板（含一键复制） -->
         <div
           v-if="created"
-          class="mt-4 rounded-card border border-accent/35 bg-[var(--accent-soft)] p-4"
+          class="mt-4 rounded-card border border-[color:var(--accent-35)] bg-[var(--accent-soft)] p-4"
         >
           <p class="text-ds-sm font-semibold text-ink mb-2">
             已生成「{{ created.label }}」（{{ created.role === 'admin' ? '管理员' : '普通用户' }}）
@@ -924,7 +924,7 @@ useHead({ title: '管理后台 · 拾光' })
 
           <!-- 「指定笔记」入口：多选器（可搜索 / 按领域与标签筛选 / 只看还没判定的 / 跨页多选） -->
           <button
-            class="px-4 py-2 rounded-ctl text-ds-sm font-semibold border border-accent/45 bg-[var(--accent-soft)] text-ink inline-flex items-center gap-1.5 hover:bg-surface-3 transition-colors duration-micro disabled:opacity-45"
+            class="px-4 py-2 rounded-ctl text-ds-sm font-semibold border border-[color:var(--accent-45)] bg-[var(--accent-soft)] text-ink inline-flex items-center gap-1.5 hover:bg-surface-3 transition-colors duration-micro disabled:opacity-45"
             :disabled="generating"
             title="自己挑几篇笔记来判定（支持搜索、按领域与标签筛选、跨页多选）"
             @click="pickerOpen = true"
@@ -973,7 +973,7 @@ useHead({ title: '管理后台 · 拾光' })
       </p>
 
       <!-- 失败：与「没有断链」必须长得完全不同，否则 403/超时会被读成好消息 -->
-      <div v-if="brokenError" class="rounded-card border border-danger/40 bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-4">
+      <div v-if="brokenError" class="rounded-card border border-[color:var(--danger-40)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-4">
         <p class="text-ds-sm font-semibold text-ink flex items-center gap-2">
           <AlertTriangle class="w-4 h-4 text-danger" />巡检失败
         </p>
@@ -1109,7 +1109,7 @@ useHead({ title: '管理后台 · 拾光' })
           <input
             v-model="aiForm.baseUrl"
             placeholder="https://api.deepseek.com/v1"
-            class="w-full px-3 py-2 rounded-ctl bg-surface-2 border border-line-strong text-ds-sm text-ink placeholder-ink-3 focus:border-accent/60 transition-colors duration-micro"
+            class="w-full px-3 py-2 rounded-ctl bg-surface-2 border border-line-strong text-ds-sm text-ink placeholder-ink-3 focus:border-[color:var(--accent-60)] transition-colors duration-micro"
           />
         </label>
 
@@ -1118,7 +1118,7 @@ useHead({ title: '管理后台 · 拾光' })
           <input
             v-model="aiForm.model"
             placeholder="deepseek-chat"
-            class="w-full px-3 py-2 rounded-ctl bg-surface-2 border border-line-strong text-ds-sm text-ink placeholder-ink-3 focus:border-accent/60 transition-colors duration-micro"
+            class="w-full px-3 py-2 rounded-ctl bg-surface-2 border border-line-strong text-ds-sm text-ink placeholder-ink-3 focus:border-[color:var(--accent-60)] transition-colors duration-micro"
           />
         </label>
 
@@ -1132,7 +1132,7 @@ useHead({ title: '管理后台 · 拾光' })
             type="password"
             autocomplete="new-password"
             :placeholder="aiPub?.hasKey ? '留空则沿用已保存的密钥' : 'sk-...'"
-            class="w-full px-3 py-2 rounded-ctl bg-surface-2 border border-line-strong text-ds-sm text-ink placeholder-ink-3 focus:border-accent/60 transition-colors duration-micro"
+            class="w-full px-3 py-2 rounded-ctl bg-surface-2 border border-line-strong text-ds-sm text-ink placeholder-ink-3 focus:border-[color:var(--accent-60)] transition-colors duration-micro"
           />
           <span class="block mt-1.5 text-ds-xs text-ink-3 flex items-start gap-1.5">
             <ShieldCheck class="w-3.5 h-3.5 shrink-0 mt-0.5" />
@@ -1158,7 +1158,7 @@ useHead({ title: '管理后台 · 拾光' })
 
         <button
           v-if="aiPub?.hasKey"
-          class="px-4 py-2 rounded-ctl text-ds-sm border border-danger/40 bg-surface text-danger hover:bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] transition-colors duration-micro disabled:opacity-45"
+          class="px-4 py-2 rounded-ctl text-ds-sm border border-[color:var(--danger-40)] bg-surface text-danger hover:bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] transition-colors duration-micro disabled:opacity-45"
           :disabled="aiSaving || aiTesting"
           @click="clearAiKey"
         ><Trash2 class="w-3.5 h-3.5" />清除密钥</button>
@@ -1168,7 +1168,7 @@ useHead({ title: '管理后台 · 拾光' })
       <div
         v-if="aiTest"
         class="mt-3 rounded-card border p-3"
-        :class="aiTest.ok ? 'border-evergreen/40 bg-[color-mix(in_srgb,var(--evergreen)_8%,transparent)]' : 'border-danger/40 bg-[color-mix(in_srgb,var(--danger)_8%,transparent)]'"
+        :class="aiTest.ok ? 'border-evergreen/40 bg-[color-mix(in_srgb,var(--evergreen)_8%,transparent)]' : 'border-[color:var(--danger-40)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)]'"
       >
         <p class="text-ds-sm flex items-start gap-1.5" :class="aiTest.ok ? 'text-evergreen' : 'text-danger'">
           <Check v-if="aiTest.ok" class="w-4 h-4 shrink-0 mt-0.5" />

@@ -322,7 +322,7 @@ const domainFromLabel = (f: string) =>
           v-for="row in focused"
           :key="row.id"
           class="rounded-card border p-4 transition-colors duration-micro"
-          :class="selected.has(row.id) ? 'border-accent/45 bg-[var(--accent-soft)]' : 'border-line bg-surface-2'"
+          :class="selected.has(row.id) ? 'border-[color:var(--accent-45)] bg-[var(--accent-soft)]' : 'border-line bg-surface-2'"
         >
           <!-- 头部：勾选 + 标题 + 置信度 -->
           <div class="flex items-start gap-3">
@@ -363,7 +363,7 @@ const domainFromLabel = (f: string) =>
                 class="inline-flex items-center gap-1 px-2 py-0.5 rounded-pill border text-ds-xs transition-colors duration-micro"
                 :class="draftOf(row.id).tags.includes(t)
                   ? 'border-line bg-surface text-ink-2'
-                  : 'border-danger/40 bg-transparent text-danger line-through'"
+                  : 'border-[color:var(--danger-40)] bg-transparent text-danger line-through'"
                 :title="draftOf(row.id).tags.includes(t) ? '点击移除该标签' : '点击恢复该标签'"
                 @click="toggleTag(row, t)"
               >
@@ -386,7 +386,7 @@ const domainFromLabel = (f: string) =>
                 :key="`new-${t}`"
                 class="inline-flex items-center gap-1 px-2 py-0.5 rounded-pill border text-ds-xs transition-colors duration-micro"
                 :class="draftOf(row.id).tags.includes(t)
-                  ? 'border-accent/50 bg-surface text-ink font-medium'
+                  ? 'border-[color:var(--accent-50)] bg-surface text-ink font-medium'
                   : 'border-line bg-surface text-ink-3'"
                 :title="draftOf(row.id).tags.includes(t) ? '点击取消采纳' : '点击采纳该标签'"
                 @click="toggleTag(row, t)"
@@ -402,7 +402,7 @@ const domainFromLabel = (f: string) =>
               <input
                 v-model="newTag[row.id]"
                 placeholder="手动添加标签（自动判定不会发明新标签）"
-                class="flex-1 min-w-0 px-2.5 py-1.5 rounded-ctl bg-surface border border-line-strong-strong text-ds-xs text-ink placeholder-ink-3 focus:border-accent/60 transition-colors duration-micro"
+                class="flex-1 min-w-0 px-2.5 py-1.5 rounded-ctl bg-surface border border-line-strong text-ds-xs text-ink placeholder-ink-3 focus:border-[color:var(--accent-60)] transition-colors duration-micro"
                 @keyup.enter="addTag(row)"
               />
               <button

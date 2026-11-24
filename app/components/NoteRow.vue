@@ -43,6 +43,10 @@ const onContextMenu = (e: MouseEvent) => {
 }
 
 const meta = computed(() => domainOfSlug(props.note.slug))
+// 这个 vault 里大部分笔记不在 `NN_Knowledge/<领域>` 结构下：domain 解析为空时，
+// 徽标回退成「所属目录」入口（/browse?kind=dir&value=…），否则整行没有任何分类入口。
+const dirSlug = computed(() => props.note.slug.split('/').slice(0, -1).join('/'))
+const dirLabel = computed(() => dirSlug.value.split('/').filter(Boolean).pop() || '')
 const hue = computed(() => `var(${hueVarOf(meta.value.domain || '其他')})`)
 const tagList = computed(() => (props.note.tags || []).map(t => t.tag.name))
 const shown = computed(() => tagList.value.slice(0, 3))
@@ -95,6 +99,7 @@ const snippetHtml = computed(() =>
     <div class="flex items-center flex-wrap gap-x-2 gap-y-1 mb-1.5">
       <StatusBadge :maturity="note.maturity" />
       <DomainChip v-if="meta.domain" :name="meta.domain" size="sm" />
+      <DomainChip v-else-if="dirLabel" :name="dirLabel" :dir="dirSlug" size="sm" />
       <span v-if="note.readingTime" class="text-ds-xs text-ink-3">{{ note.readingTime }} 分钟</span>
       <span class="text-ds-xs text-ink-3">{{ when }}</span>
     </div>

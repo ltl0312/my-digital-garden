@@ -219,7 +219,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('click', closeCreateMenu)
 })
 
-const { tree, treePending, treeError, reloadTree, tags, tagsPending, totalNotes, sections, tagGroups, stats } = useFacets()
+const { tree, treePending, treeError, tags, tagsPending, sectionsPending, sectionsError, reloadTree, totalNotes, sections, tagGroups, stats } = useFacets()
 // tags / overview 由 useFacets 统一取数（sidebar-tags / overview 缓存键），此处不再单独请求
 void tags
 
@@ -389,7 +389,7 @@ const logout = async () => {
            交付物 §5 ①：手机端滚动位移 > 8px 时底边 1px 分隔线渐显，回到顶部淡出。
            仅手机生效 —— 桌面/平板的常驻分隔线是 E4 已验收的形态，不动。 -->
       <header
-        class="shrink-0 flex items-center gap-3 px-4 border-b bg-surface/90 backdrop-blur z-30 select-none transition-colors duration-base"
+        class="shrink-0 flex items-center gap-3 px-4 border-b bg-[var(--surface-90)] backdrop-blur z-30 select-none transition-colors duration-base"
         :class="isPhone && !scrolled ? 'border-transparent' : 'border-line'"
         :style="{ height: 'var(--header-h)' }"
       >
@@ -407,7 +407,7 @@ const logout = async () => {
         <!-- 面包屑（<640 收敛为末段标题；中间段可点，末段保持纯文本） -->
         <nav class="flex-1 min-w-0 flex items-center gap-1 text-ds-sm text-ink-3" aria-label="面包屑">
           <template v-for="(c, i) in crumbs" :key="i">
-            <span v-if="i > 0" class="text-ink-3/60 hidden sm:inline">/</span>
+            <span v-if="i > 0" class="text-[color:var(--ink-3-60)] hidden sm:inline">/</span>
             <NuxtLink
               v-if="c.to"
               :to="c.to"
@@ -533,6 +533,8 @@ const logout = async () => {
               :tree-pending="treePending"
               :tree-error="!!treeError"
               :tags-pending="tagsPending"
+              :sections-pending="sectionsPending"
+              :sections-error="!!sectionsError"
               @reload-tree="reloadTree"
               @start-resize="startResize"
               @import="startImport"
@@ -614,7 +616,7 @@ const logout = async () => {
           <input
             v-model="newNoteTitle"
             placeholder="如：Rust 所有权模型"
-            class="w-full px-3 py-2 rounded-ctl bg-surface-2 border border-line-strong text-ds-sm text-ink placeholder-ink-3 focus:border-accent/60 transition-colors duration-micro"
+            class="w-full px-3 py-2 rounded-ctl bg-surface-2 border border-line-strong text-ds-sm text-ink placeholder-ink-3 focus:border-[color:var(--accent-60)] transition-colors duration-micro"
             @keyup.enter="submitCreateRoot"
           />
         </label>

@@ -216,7 +216,7 @@ const tagsOf = (row: NoteRow) =>
           <input
             v-model="q"
             placeholder="搜索标题或正文…"
-            class="w-full pl-8 pr-3 py-2 rounded-ctl bg-surface-2 border border-line-strong-strong text-ds-sm text-ink placeholder-ink-3 focus:border-accent/60 transition-colors duration-micro"
+            class="w-full pl-8 pr-3 py-2 rounded-ctl bg-surface-2 border border-line-strong text-ds-sm text-ink placeholder-ink-3 focus:border-[color:var(--accent-60)] transition-colors duration-micro"
           />
         </div>
         <AppSelect v-model="domainName" size="sm" class="w-[150px] shrink-0" :options="domainOptions" />
@@ -285,7 +285,7 @@ const tagsOf = (row: NoteRow) =>
               >已有待审</span>
               <span
                 v-if="row.domainFrom === 'manual'"
-                class="shrink-0 px-1.5 py-0.5 rounded-pill text-ds-xs border border-accent/40 text-accent-text"
+                class="shrink-0 px-1.5 py-0.5 rounded-pill text-ds-xs border border-[color:var(--accent-40)] text-accent-text"
               >领域人工指定</span>
             </span>
             <span class="mt-0.5 block text-ds-xs text-ink-3 font-mono truncate">{{ row.slug }}.md</span>

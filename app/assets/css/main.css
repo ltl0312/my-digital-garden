@@ -78,6 +78,33 @@
     --shadow-2: 0 6px 18px -6px rgba(25, 28, 34, 0.16);
     --shadow-3: 0 24px 60px -20px rgba(25, 28, 34, 0.28);
 
+    /* 透明度令牌：Tailwind 3 无法给 var() 颜色套 /NN 修饰符（withAlphaValue 返回 undefined），
+       `border-[color:var(--accent-40)]` 这类类名一条 CSS 都不会生成 —— 全库曾因此静默丢掉 hover/focus/错误边框。
+       调用侧写成 bg-[var(--accent-15)] / border-[color:var(--accent-40)]。 */
+    --accent-5: color-mix(in srgb, var(--accent) 5%, transparent);
+    --accent-10: color-mix(in srgb, var(--accent) 10%, transparent);
+    --accent-15: color-mix(in srgb, var(--accent) 15%, transparent);
+    --accent-20: color-mix(in srgb, var(--accent) 20%, transparent);
+    --accent-30: color-mix(in srgb, var(--accent) 30%, transparent);
+    --accent-35: color-mix(in srgb, var(--accent) 35%, transparent);
+    --accent-40: color-mix(in srgb, var(--accent) 40%, transparent);
+    --accent-45: color-mix(in srgb, var(--accent) 45%, transparent);
+    --accent-50: color-mix(in srgb, var(--accent) 50%, transparent);
+    --accent-60: color-mix(in srgb, var(--accent) 60%, transparent);
+    --danger-10: color-mix(in srgb, var(--danger) 10%, transparent);
+    --danger-30: color-mix(in srgb, var(--danger) 30%, transparent);
+    --danger-40: color-mix(in srgb, var(--danger) 40%, transparent);
+    --danger-50: color-mix(in srgb, var(--danger) 50%, transparent);
+    --danger-60: color-mix(in srgb, var(--danger) 60%, transparent);
+    --danger-80: color-mix(in srgb, var(--danger) 80%, transparent);
+    --danger-90: color-mix(in srgb, var(--danger) 90%, transparent);
+    --line-60: color-mix(in srgb, var(--line) 60%, transparent);
+    --surface-60: color-mix(in srgb, var(--surface) 60%, transparent);
+    --surface-90: color-mix(in srgb, var(--surface) 90%, transparent);
+    --ink-3-50: color-mix(in srgb, var(--ink-3) 50%, transparent);
+    --ink-3-60: color-mix(in srgb, var(--ink-3) 60%, transparent);
+    --ink-3-80: color-mix(in srgb, var(--ink-3) 80%, transparent);
+
     /* 动效 */
     --dur-1: 120ms; --dur-2: 200ms; --dur-3: 320ms;
     --ease: cubic-bezier(0.32, 0.72, 0, 1);
@@ -218,7 +245,7 @@ select optgroup {
    （E2/E3 会逐步把这些写法换成语义化的 surface/ink/border 工具类） */
 
 /* .glass-card / .glass-header 已删除：全库 0 引用，真实毛玻璃只有顶栏与 TabBar 两处直接写
-   bg-surface/90 + backdrop-blur，留着只会诱导新代码引用一套不存在的材质。 */
+   bg-[var(--surface-90)] + backdrop-blur，留着只会诱导新代码引用一套不存在的材质。 */
 
 .bg-mesh {
   background-color: var(--canvas);
@@ -380,7 +407,7 @@ select optgroup {
 
 /* ========== 材质与对比度补丁（V2 任务 §3.6 四条既有缺陷） ==========
    ① --surface-glass：Tailwind 3.4 对 `var(--surface)` 不做透明度合成，
-      `bg-surface/90` 实际生成的是不透明面（模糊白开）。这里是真 rgba，
+      `bg-[var(--surface-90)]` 实际生成的是不透明面（模糊白开）。这里是真 rgba，
       给顶栏与底部 TabBar 用，两套皮肤各有一份。
    ② --growing-ink：GROWING 徽章原用 --growing(#0B6E99) 直接当文字色，
       在 --surface-3 上只有 4.30:1（低于 4.5）。补一档专供文字的更深青。

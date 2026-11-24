@@ -6,7 +6,7 @@ const { items, dismiss } = useToast()
 const iconOf = (kind: string) => kind === 'success' ? CircleCheck : kind === 'error' ? CircleX : TriangleAlert
 const toneOf = (kind: string) => {
   if (kind === 'success') return 'text-evergreen border-evergreen/30'
-  if (kind === 'error') return 'text-danger border-danger/30'
+  if (kind === 'error') return 'text-danger border-[color:var(--danger-30)]'
   return 'text-seedling border-seedling/30'
 }
 </script>

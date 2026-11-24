@@ -38,6 +38,8 @@ const props = defineProps<{
   dir: string
   health: string
   density: 'standard' | 'compact'
+  /** 键盘游标是否启用：列表被 v-show 隐藏时仍然挂载，若不关掉它会在 C/B 模式下继续 preventDefault 掉 ↑↓ */
+  keyboard?: boolean
 }>()
 const emit = defineEmits<{
   (e: 'update', patch: Record<string, string | undefined>): void
@@ -203,7 +205,7 @@ const onKey = (e: KeyboardEvent) => {
 }
 let keyListenerActive = false
 const bindKeyListener = () => {
-  if (!keyListenerActive && isV2.value) {
+  if (!keyListenerActive && isV2.value && props.keyboard !== false) {
     window.addEventListener('keydown', onKey)
     keyListenerActive = true
   }
@@ -219,6 +221,7 @@ onActivated(bindKeyListener)
 onDeactivated(unbindKeyListener)
 onBeforeUnmount(unbindKeyListener)
 watch(isV2, active => active ? bindKeyListener() : unbindKeyListener())
+watch(() => props.keyboard, on => on === false ? unbindKeyListener() : bindKeyListener())
 
 // 滚动到光标行：键盘移动时把选中行带进视口
 watch(cursor, async (i) => {
@@ -337,7 +340,7 @@ const selectedCount = computed(() => picked.value.size)
           class="group flex items-center gap-2 rounded-card px-2 py-1.5 transition-colors duration-micro"
           :class="[
             cursor === i ? 'bg-[var(--accent-soft)]' : 'hover:bg-surface-2',
-            picked.has(n.slug) ? 'ring-1 ring-accent/40' : ''
+            picked.has(n.slug) ? 'ring-1 ring-[color:var(--accent-40)]' : ''
           ]"
         >
           <button
