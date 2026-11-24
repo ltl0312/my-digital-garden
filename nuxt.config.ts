@@ -11,7 +11,11 @@ export default defineNuxtConfig({
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
       ],
       link: [
-        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        // 文件名带 garden 后缀是**为了绕开 CDN 缓存**：阿里云 CDN 会过滤查询串，
+        // 旧的 /favicon.svg（绿底圆角方块）以 immutable + max-age=1y 缓存过，改内容也不会回源，
+        // 只有换路径才会被当成新对象回源取新文件。换成透明底 SVG 时一并改名。
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon-garden.svg' },
+        { rel: 'shortcut icon', href: '/favicon-garden.ico' },
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap' },

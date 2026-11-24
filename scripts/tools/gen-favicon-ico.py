@@ -1,6 +1,6 @@
-"""用与 public/favicon.svg 相同的几何重绘 favicon.ico（透明底）。
+"""用与 public/favicon-garden.svg 相同的几何重绘 favicon.ico（透明底）。
 
-浏览器标签用的是 favicon.svg；.ico 只服务「书签栏/快捷方式/PWA 旧壳」这些仍要位图的场合，
+浏览器标签用的是 favicon-garden.svg；.ico 只服务「书签栏/快捷方式/PWA 旧壳」这些仍要位图的场合，
 但旧 .ico 里是一张带圆角绿底的方块图 —— 留在仓库里就会在某些界面上露出旧标识，所以一并重绘。
 几何直接照着 SVG 的三段路径采样，保证两个文件看起来是同一个标。
 """
@@ -66,7 +66,7 @@ def draw(size):
     return img.resize((size, size), Image.LANCZOS)
 
 
-out = os.path.join(os.path.dirname(__file__), "..", "..", "public", "favicon.ico")
+out = os.path.join(os.path.dirname(__file__), "..", "..", "public", "favicon-garden.ico")
 sizes = [16, 32, 48, 64]
 imgs = [draw(s) for s in sizes]
 imgs[-1].save(out, format="ICO", sizes=[(s, s) for s in sizes])
