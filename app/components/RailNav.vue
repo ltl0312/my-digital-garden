@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Sprout, Sun, Moon, PanelLeft, Sparkles } from 'lucide-vue-next'
+import { Sun, Moon, PanelLeft, Sparkles } from 'lucide-vue-next'
 
 // RailNav（spec ch.4/6）：60px 图标栏 —— 品牌 / 主导航 / 侧栏开关 / 主题 / 退出
 //
@@ -31,10 +31,10 @@ const emit = defineEmits<{ (e: 'toggle-sidebar'): void; (e: 'logout'): void }>()
          必须保持 40px 不参与压缩，否则会被挤成一条线，看起来像「图标消失了」 -->
     <NuxtLink
       to="/"
-      class="w-10 h-10 mb-2 shrink-0 rounded-ctl flex items-center justify-center bg-accent text-[var(--accent-ink)] shadow-ds1 hover:scale-105 transition-transform duration-micro"
+      class="w-10 h-10 mb-2 shrink-0 rounded-ctl flex items-center justify-center text-accent hover:text-[var(--accent-hover,var(--accent))] transition-colors duration-micro"
       title="拾光 · 数字花园"
     >
-      <Sprout class="w-5 h-5" :stroke-width="2.5" />
+      <GardenMark :size="26" />
     </NuxtLink>
 
     <NuxtLink

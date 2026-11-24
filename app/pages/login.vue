@@ -47,7 +47,7 @@ useHead({ title: '访问验证 · 拾光' })
     <!-- 左栏：品牌与产品能力（窄屏隐藏，spec 5.1） -->
     <section class="hidden lg:block">
       <p class="font-serif italic text-ds-base text-accent-text mb-2">Non-linear Knowledge Sanctuary</p>
-      <h1 class="text-[38px] leading-[1.15] font-extrabold tracking-tight text-ink mb-3">✨ 拾光</h1>
+      <h1 class="text-[38px] leading-[1.15] font-extrabold tracking-tight text-ink mb-3 inline-flex items-center gap-3"><GardenMark :size="40" class="text-accent" />拾光</h1>
       <p class="text-ds-base text-ink-2 leading-summary max-w-[46ch] mb-8">
         一座私人的、会自己生长的知识花园。以下都是它现在就能做的事，不是口号。
       </p>

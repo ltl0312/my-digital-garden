@@ -97,6 +97,12 @@ const chars = computed(() => Number(props.note?.content?.length || 0))
         @discard-restored="emit('discard-restored')"
       />
     </div>
+    <!-- 宽屏（≥1680）才出现的右侧目录轨：工作台的右栏在 2K/4K 上宽到 1900px，
+         本来只能把正文顶在最左、右边空出一大片；这里把多出来的宽度交给目录与反链，
+         正文保持可读行宽 —— 空间被用掉，而不是被浪费。窄屏仍走「目录」按钮的 Sheet。 -->
+    <aside v-if="note" class="wb-note-rail" data-wb-note-rail>
+      <TocRail :note="note" :backlinks="backlinks || 0" />
+    </aside>
   </article>
 </template>
 
@@ -126,8 +132,27 @@ const chars = computed(() => Number(props.note?.content?.length || 0))
 .wb-note-btn-icon { width: 26px; padding: 0; justify-content: center; }
 .wb-note-save { color: var(--accent-ink); background: var(--accent); font-weight: 600; }
 .wb-note-btn:disabled { opacity: .5; }
-/* 右栏正文：比 A 略小半档，行高收紧 —— 中栏在侧，右栏要能在 1000px 宽里读得舒服 */
-.wb-note-body { max-width: 760px; }
+/* 右栏正文：比 A 略小半档，行高收紧 —— 中栏在侧，右栏要能在 1000px 宽里读得舒服。
+   窄屏时靠 margin-inline:auto 居中；≥1680 交给下面的网格，把多出来的宽度给目录轨。 */
+.wb-note-body { max-width: 760px; margin-inline: auto; }
+.wb-note-bar { max-width: 760px; margin-inline: auto; }
+.wb-note-rail { display: none; }
+/* 宽屏工作台：正文 + 右侧目录两列并排，整块在右栏里居中。
+   2K/4K 上右栏能宽到 1900px，只放 760px 正文会让右侧空掉一大片；
+   这里把剩余宽度交给目录与反链，正文行宽仍受控。 */
+@media (min-width: 1680px) {
+  .wb-note {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 236px;
+    column-gap: 32px;
+    align-items: start;
+    max-width: 1180px;
+    margin-inline: auto;
+  }
+  .wb-note-bar { grid-column: 1 / -1; max-width: none; margin-inline: 0; }
+  .wb-note-body { max-width: 820px; margin-inline: auto; width: 100%; }
+  .wb-note-rail { display: block; position: sticky; top: 44px; }
+}
 [data-workbench-root] [data-article-body] { font-size: 14.5px; line-height: 1.85; }
 [data-workbench-root] [data-article-body] h2 { margin-top: 1.5em; font-size: 19px; }
 [data-workbench-root] [data-article-body] h3 { margin-top: 1.2em; font-size: 16px; }

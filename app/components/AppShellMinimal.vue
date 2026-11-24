@@ -90,7 +90,7 @@ onBeforeUnmount(() => {
       <div class="minimal-header-side flex items-center gap-3 min-w-0">
         <button class="lg:hidden w-10 h-10 rounded-ctl inline-flex items-center justify-center text-ink-2 hover:bg-surface-2" aria-label="打开导航" :aria-expanded="drawerOpen" @click="drawerOpen = !drawerOpen"><MenuIcon :size="17" /></button>
         <NuxtLink to="/" class="inline-flex items-center gap-2 shrink-0" aria-label="拾光首页">
-          <span class="w-7 h-7 rounded-[8px] bg-accent text-[var(--accent-ink)] inline-flex items-center justify-center text-ds-xs font-bold">拾</span>
+          <GardenMark :size="22" class="text-accent" />
           <span class="text-ds-sm font-semibold tracking-wide">拾光</span>
         </NuxtLink>
         <span class="hidden lg:block w-px h-5 bg-line"></span>
