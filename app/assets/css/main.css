@@ -58,6 +58,13 @@
     --hue-s: 58%;
     --hue-l: 44%;
 
+    /* 字体栈令牌：--font-serif / --font-mono 在全库有 6 处消费，
+       但历史上从未定义过（组件写的是 var(--font-serif)，取到空值 → 退回浏览器默认）。
+       补齐后皮肤可以只改令牌换字面，不必碰任何组件。 */
+    --font-sans: "Plus Jakarta Sans", Inter, "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-serif: "Newsreader", Georgia, "Songti SC", "SimSun", serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
     /* 字号阶梯（正文基线 15px） */
     --fs-11: 11px; --fs-12: 12px; --fs-13: 13px; --fs-14: 14px;
     --fs-body: 15px; --fs-17: 17px; --fs-20: 20px; --fs-24: 24px;
@@ -170,7 +177,7 @@
   }
 
   html {
-    font-family: "Plus Jakarta Sans", Inter, "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: var(--font-sans);
     /* 根字号保持 16px：Tailwind 的 rem 尺寸阶梯（text-xs=12px、spacing 4px 基准）依赖它，
        若把根字号改成 15px，会连带把字号与间距整体缩小 6%（text-xs 会变成 11.25px，低于 12px 下限）。 */
     font-size: 16px;
@@ -200,11 +207,11 @@
 
   code, pre, kbd, samp,
   .font-mono {
-    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: var(--font-mono);
   }
 
   .font-serif {
-    font-family: "Newsreader", Georgia, serif;
+    font-family: var(--font-serif);
   }
 
   ::selection {

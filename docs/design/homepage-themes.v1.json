@@ -1,0 +1,543 @@
+{
+  "project": "拾光 / my-digital-garden",
+  "version": "2026-11-24.v1",
+  "source_structure": "app/pages/index.vue (356 行，默认外壳 max-w-[1120px] + xl 两列 1fr/300px)",
+  "constraints": {
+    "swap_mechanism": "html[data-skin=\"<id>\"] 叠加层，只换 token 取值，不改模板（与 app/assets/css/skin-aurora.css 同构）",
+    "token_families": ["--canvas", "--surface", "--surface-2", "--surface-3", "--line", "--line-strong", "--ink", "--ink-2", "--ink-3", "--accent", "--accent-text", "--accent-ink", "--accent-soft", "--seedling", "--growing", "--evergreen", "--danger", "--hue-s", "--hue-l", "--r-6", "--r-8", "--r-16", "--r-20", "--shadow-1", "--shadow-2", "--shadow-3", "--edge-link", "--edge-tag"],
+    "font_size_ladder_fixed": ["12", "13", "15", "17", "20", "24", "30", "38"],
+    "a11y_floor": "ink-3 / surface-3 >= 4.5:1；accent-text / surface-3 >= 4.5:1；accent-ink / accent >= 4.5:1；line-strong / surface-3 >= 3:1；主文字 ink / surface >= 12:1",
+    "mobile": "<= 640px 单列；右栏 300px 卡在 <= 1280px 折到主列下方"
+  },
+  "slots": [
+    { "id": "s1", "name": "kicker", "sel": "header > p.font-serif.italic", "sample": "Non-linear Knowledge Sanctuary", "size": 13 },
+    { "id": "s2", "name": "h1", "sel": "header > h1", "sample": "拾光", "size": [32, 38] },
+    { "id": "s3", "name": "lede", "sel": "header > p.text-ink-2", "sample": "这里有多少笔记、都长在哪些枝上 —— 点任意一块进去看它的全部标题。", "size": 13 },
+    { "id": "s4a", "name": "cta_primary", "sel": "NuxtLink /notes", "sample": "全部笔记 →" },
+    { "id": "s4b", "name": "cta_secondary", "sel": "button 搜索 + kbd ⌘K", "sample": "搜索 ⌘K" },
+    { "id": "s5", "name": "stat_strip", "sel": "section.grid-cols-2.sm:grid-cols-4", "sample": "笔记总数 / 双向链接 / 孤立笔记 / 分区目录", "size": [{ "num": 24 }, { "label": 12 }] },
+    { "id": "s6", "name": "recent_list", "sel": "ul.space-y-1 > NoteRow", "sample": "6 条 NoteRow：标题 15 / 摘要 12 / 成熟度徽标 / 标签 / 更新时间" },
+    { "id": "s7", "name": "dir_cards", "sel": "grid-cols-2.lg:grid-cols-3", "sample": "9 张目录卡：3px 顶部色条 + 6px 圆点 + 名称 13 + 计数 24 + 占比 12 + 路径 12" },
+    { "id": "s8", "name": "type_cards", "sel": "同 s7 网格", "sample": "类型卡：计数右对齐 24 + 占比 12" },
+    { "id": "s9", "name": "maturity_rows", "sel": "ul.space-y-1.5", "sample": "3 行：标签 13 + 1.5px 进度条 + mono 计数 13" },
+    { "id": "s10", "name": "rail", "sel": "aside.space-y-6 > 3 张 p-4 卡", "sample": "快速入口 / 常用标签 / Vault 状态" }
+  ],
+  "themes": [
+    {
+      "id": "frost",
+      "name": "雾面拾光",
+      "en": "FROST",
+      "route": "磨砂玻璃",
+      "mode": "light",
+      "one_liner": "高模糊、低透明、带颗粒的磨砂面，像隔着一层冷雾看自己的花园。",
+      "reference": ["Apple macOS 26 控制中心", "Apple visionOS 面板", "Apple Music 沉浸播放页"],
+      "tokens": {
+        "--canvas": "#EDEFF3", "--surface": "#F7F8FA", "--surface-2": "#F2F4F8", "--surface-3": "#E7EBF1",
+        "--line": "#DDE3EC", "--line-strong": "#7C8798",
+        "--ink": "#14181F", "--ink-2": "#3E4756", "--ink-3": "#5A6474",
+        "--accent": "#0A6CE0", "--accent-text": "#0B5FC4", "--accent-ink": "#FFFFFF",
+        "--accent-soft": "color-mix(in srgb, #0A6CE0 10%, transparent)",
+        "--seedling": "#96500A", "--growing": "#0B6E99", "--evergreen": "#0B6E50", "--danger": "#B42318",
+        "--hue-s": "58%", "--hue-l": "46%",
+        "--r-6": "6px", "--r-8": "10px", "--r-16": "18px", "--r-20": "24px",
+        "--shadow-1": "0 1px 2px rgba(20,24,31,.06)",
+        "--shadow-2": "0 10px 28px -14px rgba(20,24,31,.22)",
+        "--shadow-3": "0 30px 60px -24px rgba(20,24,31,.30)",
+        "--edge-link": "#6F7A8A", "--edge-tag": "#9C8663"
+      },
+      "contrast": { "ink/surface": 16.75, "ink-2/surface": 8.82, "ink-3/surface-3": 5.0, "accent-text/surface-3": 5.09, "accent-ink/accent": 4.96, "line-strong/surface-3": 3.04 },
+      "bg": {
+        "base": "#EDEFF3",
+        "layers": [
+          { "type": "radial", "color": "#DFE8F6", "position": "8% -12%", "size": "62vw", "opacity": 0.9 },
+          { "type": "radial", "color": "#E9E4F7", "position": "94% 4%", "size": "46vw", "opacity": 0.8 },
+          { "type": "radial", "color": "#F6EDE2", "position": "72% 104%", "size": "50vw", "opacity": 0.55 }
+        ],
+        "noise": 0.03,
+        "grid": null,
+        "note": "三层径向晕全部 < 8% 明度差，只为让玻璃有东西可折射，不构成视觉主体"
+      },
+      "card": {
+        "bg": "rgba(255,255,255,.62)",
+        "blur": 24, "saturate": 1.4,
+        "border": "1px solid rgba(255,255,255,.70)",
+        "inner_highlight": "inset 0 1px 0 rgba(255,255,255,.90)",
+        "radius": "var(--r-16)",
+        "shadow": "none（hover 才上 --shadow-2）",
+        "hover": { "border": "color-mix(in srgb, #0A6CE0 40%, transparent)", "transform": "translateY(-1px)" },
+        "small_variant": "右栏小卡 blur 16 / bg rgba(255,255,255,.52)",
+        "fallback": "backdrop-filter 不可用时退到 --surface 不透明"
+      },
+      "type": {
+        "family": "-apple-system, 'SF Pro Text', Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif",
+        "mono": "'JetBrains Mono', ui-monospace",
+        "scale_override": null,
+        "roles": [
+          { "role": "h1", "size": 38, "weight": 700, "tracking": "-0.02em", "leading": 1.12, "color": "--ink" },
+          { "role": "h2", "size": 20, "weight": 600, "tracking": "-0.01em", "leading": 1.35, "color": "--ink" },
+          { "role": "kicker", "size": 13, "weight": 500, "tracking": "0.01em", "style": "normal", "color": "--ink-3" },
+          { "role": "body", "size": 13, "weight": 400, "leading": 1.75, "color": "--ink-2" },
+          { "role": "num", "size": 24, "weight": 700, "tracking": "-0.02em", "feature": "tabular-nums", "color": "--ink" }
+        ]
+      },
+      "hue_bar": { "height": 3, "treatment": "solid + 顶部 1px 白色高光" },
+      "notes": [
+        "s1 kicker 去掉 serif italic：磨砂面配衬线斜体会脏，改为 500 灰字",
+        "s4a 主按钮改胶囊 999px，填充 linear-gradient(180deg,#0F86F5,#0A6CE0)；s4b 改 ghost（无边框，hover rgba(255,255,255,.6)）",
+        "s5/s7/s8/s9/s10 共用同一玻璃配方，只分两档 blur（大卡 24 / 小件 16）",
+        "s9 进度条 track 改 rgba(255,255,255,.55) + inset 1px rgba(20,24,31,.06)",
+        "顶栏与 rail 同族：blur 20 + rgba(255,255,255,.55)"
+      ],
+      "cost": "68 个组件叠加 backdrop-filter 有合成开销；低端安卓需走 --surface 不透明降级"
+    },
+    {
+      "id": "rime",
+      "name": "琉璃",
+      "en": "RIME",
+      "route": "毛玻璃",
+      "mode": "light",
+      "one_liner": "薄玻璃压在三色光雾上，边界几乎只剩一道白边，最“屏幕原生”的一套。",
+      "reference": ["Linear 玻璃面板", "Vercel Dashboard 浮层", "Arc 侧栏", "iOS 18 控制中心"],
+      "tokens": {
+        "--canvas": "#EAF0FF", "--surface": "#F7FAFF", "--surface-2": "#EEF3FF", "--surface-3": "#DFE6F5",
+        "--line": "#D8E1F2", "--line-strong": "#6E7893",
+        "--ink": "#0B1020", "--ink-2": "#3A4560", "--ink-3": "#55617D",
+        "--accent": "#5B5BD6", "--accent-text": "#4A46C8", "--accent-ink": "#FFFFFF",
+        "--accent-soft": "color-mix(in srgb, #5B5BD6 12%, transparent)",
+        "--seedling": "#96500A", "--growing": "#0B6E99", "--evergreen": "#0B6E50", "--danger": "#B42318",
+        "--hue-s": "62%", "--hue-l": "46%",
+        "--r-6": "6px", "--r-8": "10px", "--r-16": "16px", "--r-20": "22px",
+        "--shadow-1": "0 1px 2px rgba(76,91,212,.06)",
+        "--shadow-2": "0 8px 24px -12px rgba(76,91,212,.24)",
+        "--shadow-3": "0 28px 60px -26px rgba(76,91,212,.32)",
+        "--edge-link": "#5C6B84", "--edge-tag": "#8C7A57"
+      },
+      "contrast": { "ink/surface": 17.67, "ink-2/surface": 8.91, "ink-3/surface-3": 4.95, "accent-text/surface-3": 5.59, "accent-ink/accent": 5.37, "line-strong/surface-3": 3.52 },
+      "bg": {
+        "base": "#EAF0FF",
+        "layers": [
+          { "type": "blob", "color": "#5B5BD6", "position": "12% 0%", "size": "52vw", "opacity": 0.18, "blur": 60 },
+          { "type": "blob", "color": "#22D3EE", "position": "88% 12%", "size": "44vw", "opacity": 0.14, "blur": 60 },
+          { "type": "blob", "color": "#C084FC", "position": "64% 92%", "size": "46vw", "opacity": 0.12, "blur": 70 }
+        ],
+        "noise": 0.015,
+        "grid": null
+      },
+      "card": {
+        "bg": "rgba(255,255,255,.42)",
+        "blur": 16, "saturate": 1.6,
+        "border": "1px solid rgba(255,255,255,.55)",
+        "inner_highlight": "inset 0 1px 0 rgba(255,255,255,.75)",
+        "radius": "var(--r-16)",
+        "shadow": "var(--shadow-1)",
+        "hover": { "border": "rgba(91,91,214,.45)", "shadow": "var(--shadow-2)" },
+        "read_surface": "列表区（s6）单独用 rgba(255,255,255,.72)，避免正文压在色雾上",
+        "small_variant": "右栏 blur 12 / bg rgba(255,255,255,.38)"
+      },
+      "type": {
+        "family": "Inter, 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif",
+        "mono": "'JetBrains Mono', ui-monospace",
+        "scale_override": null,
+        "roles": [
+          { "role": "h1", "size": 38, "weight": 700, "tracking": "-0.03em", "leading": 1.1, "color": "--ink" },
+          { "role": "h2", "size": 20, "weight": 600, "tracking": "-0.015em", "leading": 1.35, "color": "--ink" },
+          { "role": "kicker", "size": 12, "weight": 600, "tracking": "0.12em", "style": "uppercase", "color": "--accent-text" },
+          { "role": "body", "size": 13, "weight": 400, "leading": 1.75, "color": "--ink-2" },
+          { "role": "num", "size": 24, "weight": 700, "tracking": "-0.01em", "feature": "tabular-nums", "color": "--ink" }
+        ]
+      },
+      "hue_bar": { "height": 3, "treatment": "solid；hover 时增高到 4px 并加 0 0 12px 同色 glow" },
+      "notes": [
+        "s4a 主按钮 135deg #5B5BD6 → #8B5CF6 渐变，白字最差端 4.9:1；radius 8 不胶囊（Linear 语汇）",
+        "s1 改全大写 12px 0.12em 强调色，与 Apple 的 sentence case 形成路线差",
+        "标签 pill：rgba(255,255,255,.55) + 1px rgba(91,91,214,.22) + 文字 --accent-text",
+        "s10 三张卡之间用 6px 间隙，不做分隔线（靠玻璃边界自然分层）",
+        "暗底文本块（kbd）用 --surface 不透明，保证可读"
+      ],
+      "cost": "低不透明 + 强色雾会削弱 15px 正文；靠 s6 的 .72 阅读底兜住，不要给 s6 也降透明度"
+    },
+    {
+      "id": "prism",
+      "name": "流彩",
+      "en": "PRISM",
+      "route": "渐变",
+      "mode": "light",
+      "one_liner": "纯白纸面 + 一条对角冷光带，只有强调物才吃色，信息密度感最强。",
+      "reference": ["Stripe 官网", "Linear 营销页", "Vercel 渐变 Hero", "Framer 模板页"],
+      "tokens": {
+        "--canvas": "#FBFCFE", "--surface": "#FFFFFF", "--surface-2": "#F7F9FD", "--surface-3": "#EEF1F8",
+        "--line": "#E3E8F0", "--line-strong": "#77839A",
+        "--ink": "#0A2540", "--ink-2": "#3C4E63", "--ink-3": "#5A6B80",
+        "--accent": "#635BFF", "--accent-text": "#4B44D6", "--accent-ink": "#FFFFFF",
+        "--accent-soft": "color-mix(in srgb, #635BFF 10%, transparent)",
+        "--seedling": "#96500A", "--growing": "#0B6E99", "--evergreen": "#0B6E50", "--danger": "#B42318",
+        "--hue-s": "60%", "--hue-l": "46%",
+        "--r-6": "6px", "--r-8": "8px", "--r-16": "16px", "--r-20": "20px",
+        "--shadow-1": "0 1px 2px rgba(10,37,64,.04)",
+        "--shadow-2": "0 12px 32px -12px rgba(99,91,255,.22)",
+        "--shadow-3": "0 24px 56px -20px rgba(99,91,255,.32)",
+        "--edge-link": "#6B7A90", "--edge-tag": "#9A8A6A"
+      },
+      "contrast": { "ink/surface": 15.54, "ink-2/surface": 8.53, "ink-3/surface-3": 4.82, "accent-text/surface-3": 6.0, "accent-ink/accent": 4.7, "line-strong/surface-3": 3.38 },
+      "bg": {
+        "base": "#FBFCFE",
+        "layers": [
+          { "type": "linear", "gradient": "150deg, #F5F3FF 0%, #FBFCFE 38%, #ECFEFF 100%" },
+          { "type": "radial", "color": "#635BFF", "position": "76% -10%", "size": "56vw", "opacity": 0.10, "blur": 80 },
+          { "type": "radial", "color": "#00D4FF", "position": "4% 22%", "size": "34vw", "opacity": 0.07, "blur": 70 }
+        ],
+        "noise": 0,
+        "grid": null
+      },
+      "card": {
+        "bg": "#FFFFFF",
+        "blur": 0,
+        "border": "1px solid #E3E8F0",
+        "inner_highlight": "inset 0 1px 0 #FFFFFF",
+        "radius": "var(--r-16)",
+        "shadow": "var(--shadow-1)",
+        "hover": { "border": "rgba(99,91,255,.35)", "shadow": "var(--shadow-2)", "transform": "translateY(-2px)" },
+        "gradient_top_bar": "3px，linear-gradient(90deg, var(--h), color-mix(in srgb, #00D4FF 40%, var(--h)))",
+        "small_variant": "右栏卡 1px 渐变描边：外层 padding:1px + linear-gradient(160deg,#E3E8F0,#635BFF33)，内层白底"
+      },
+      "type": {
+        "family": "Inter, 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif",
+        "mono": "'JetBrains Mono', ui-monospace",
+        "scale_override": null,
+        "roles": [
+          { "role": "h1", "size": 38, "weight": 800, "tracking": "-0.02em", "leading": 1.1, "color": "--ink", "special": "“拾光”二字 background-clip:text，#0A2540→#635BFF" },
+          { "role": "h2", "size": 20, "weight": 700, "tracking": "-0.01em", "leading": 1.35, "color": "--ink" },
+          { "role": "kicker", "size": 12, "weight": 600, "tracking": "0.14em", "style": "uppercase", "color": "--accent-text" },
+          { "role": "body", "size": 13, "weight": 400, "leading": 1.75, "color": "--ink-2" },
+          { "role": "num", "size": 24, "weight": 800, "tracking": "-0.02em", "feature": "tabular-nums", "color": "--ink", "special": "渐变数字 #0A2540→#635BFF" }
+        ]
+      },
+      "hue_bar": { "height": 3, "treatment": "linear-gradient(90deg, var(--h), color-mix(in srgb, #00D4FF 40%, var(--h)))" },
+      "notes": [
+        "s4a 主按钮 135deg #635BFF → #7A5AF8，radius 8，hover 提亮 6%",
+        "s5 四张数字卡的数字用渐变文字（≥24px 才允许），标签保持 --ink-3",
+        "s7/s8 hover 上浮 2px，是八套里唯一有明确位移动效的",
+        "s9 进度条 fill 用 --h 实色 + 0 0 10px 同色 35% glow",
+        "顶部 320px 高、blur 80px 的 blurple 光斑作为“环境色”，滚动时固定"
+      ],
+      "cost": "渐变文字只在 ≥24px 用（小字会掉到 3:1 以下）；渐变描边不能用 border-image（与 border-radius 冲突），必须 padding+双层背景"
+    },
+    {
+      "id": "plain",
+      "name": "素笺",
+      "en": "PLAIN",
+      "route": "纯色极简",
+      "mode": "light",
+      "one_liner": "去掉一切着色与阴影，只留黑字、灰线与呼吸感，最接近“写作工具”的一套。",
+      "reference": ["Notion 2024", "Vercel Docs", "Are.na", "iA Writer"],
+      "tokens": {
+        "--canvas": "#FAFAFA", "--surface": "#FFFFFF", "--surface-2": "#F7F7F7", "--surface-3": "#F1F1F1",
+        "--line": "#E6E6E6", "--line-strong": "#8A8A8A",
+        "--ink": "#111111", "--ink-2": "#4A4A4A", "--ink-3": "#666666",
+        "--accent": "#111111", "--accent-text": "#111111", "--accent-ink": "#FFFFFF",
+        "--accent-soft": "rgba(17,17,17,.06)",
+        "--seedling": "#96500A", "--growing": "#0B6E99", "--evergreen": "#0B6E50", "--danger": "#B42318",
+        "--hue-s": "0%", "--hue-l": "7%",
+        "--r-6": "4px", "--r-8": "6px", "--r-16": "8px", "--r-20": "12px",
+        "--shadow-1": "0 1px 2px rgba(0,0,0,.04)",
+        "--shadow-2": "0 4px 12px -6px rgba(0,0,0,.10)",
+        "--shadow-3": "0 16px 40px -20px rgba(0,0,0,.18)",
+        "--edge-link": "#6B6B6B", "--edge-tag": "#8A8A8A"
+      },
+      "contrast": { "ink/surface": 18.88, "ink-2/surface": 8.86, "ink-3/surface-3": 5.08, "accent-text/surface-3": 16.72, "accent-ink/accent": 18.88, "line-strong/surface-3": 3.06 },
+      "bg": { "base": "#FAFAFA", "layers": [], "noise": 0, "grid": null, "note": "零渐变零纹理；页面顶部 1px rgba(0,0,0,.06) 分隔线代替 hero 背景" },
+      "card": {
+        "bg": "#FFFFFF",
+        "blur": 0,
+        "border": "1px solid #E6E6E6",
+        "inner_highlight": "none",
+        "radius": "8px",
+        "shadow": "none",
+        "hover": { "border": "1px solid #111111", "background": "#FFFFFF" },
+        "small_variant": "右栏卡无阴影，改用 1px 顶部分隔 + 24px 间距"
+      },
+      "type": {
+        "family": "Inter, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif",
+        "mono": "'JetBrains Mono', ui-monospace",
+        "scale_override": "H1 降到 30px（其余主题 38），全站字号阶梯不变",
+        "roles": [
+          { "role": "h1", "size": 30, "weight": 600, "tracking": "-0.01em", "leading": 1.2, "color": "--ink" },
+          { "role": "h2", "size": 17, "weight": 600, "tracking": "0", "leading": 1.4, "color": "--ink" },
+          { "role": "kicker", "size": 13, "weight": 400, "tracking": "0", "style": "normal", "color": "--ink-3" },
+          { "role": "body", "size": 15, "weight": 400, "leading": 1.7, "color": "--ink-2" },
+          { "role": "num", "size": 24, "weight": 600, "tracking": "-0.01em", "feature": "tabular-nums", "color": "--ink" }
+        ]
+      },
+      "hue_bar": { "height": 0, "treatment": "取消顶部色条，只保留 6px 圆点（--h 100%）" },
+      "notes": [
+        "s1 kicker 去斜体去衬线，13px 常规灰字，与 H1 之间靠 8px 间距分隔",
+        "s4a 纯黑填充、radius 6、无渐变无阴影；s4b 1px #E6E6E6 边框、hover 边框变黑",
+        "s7/s8 计数右对齐，名称与路径同列；hover 只变边框，不移位不投影",
+        "s9 进度条去色相：track #F1F1F1、fill #111111、高度 2px",
+        "全站唯一彩色 = 目录/类型卡上的 6px 圆点（若嫌太素，可恢复 3px 顶部色条作为第二处）"
+      ],
+      "cost": "去色相后 9 个目录失去扫读快车道——必须保证卡内 12px 全路径可见且数字右对齐，否则辨识退化为纯文本列表"
+    },
+    {
+      "id": "nocturne",
+      "name": "夜航",
+      "en": "NOCTURNE",
+      "route": "暗色高对比",
+      "mode": "dark",
+      "one_liner": "近黑画布 + 电光柠檬绿，读数像仪表盘，是全套里对比度最狠的一套。",
+      "reference": ["Vercel Dark", "Raycast", "Linear Dark", "GitHub Dark Dimmed（反向：更高对比）"],
+      "tokens": {
+        "--canvas": "#050506", "--surface": "#0E0F11", "--surface-2": "#131417", "--surface-3": "#1C1E22",
+        "--line": "#23262B", "--line-strong": "#6E7480",
+        "--ink": "#F5F6F7", "--ink-2": "#A9ADB4", "--ink-3": "#8A9099",
+        "--accent": "#C8FF3D", "--accent-text": "#D6FF6B", "--accent-ink": "#0B0F08",
+        "--accent-soft": "rgba(200,255,61,.12)",
+        "--seedling": "#E8A33D", "--growing": "#5BC8F0", "--evergreen": "#57D9A3", "--danger": "#FF6B6B",
+        "--hue-s": "70%", "--hue-l": "58%",
+        "--r-6": "4px", "--r-8": "6px", "--r-16": "10px", "--r-20": "14px",
+        "--shadow-1": "0 1px 0 rgba(255,255,255,.04)",
+        "--shadow-2": "0 8px 24px -12px rgba(0,0,0,.80)",
+        "--shadow-3": "0 24px 60px -24px rgba(0,0,0,.90)",
+        "--edge-link": "#9AA3AF", "--edge-tag": "#B79A6A"
+      },
+      "contrast": { "ink/surface": 17.72, "ink-2/surface": 8.51, "ink-3/surface-3": 5.19, "accent-text/surface-3": 14.6, "accent-ink/accent": 16.41, "line-strong/surface-3": 3.56 },
+      "bg": {
+        "base": "#050506",
+        "layers": [{ "type": "radial", "color": "#C8FF3D", "position": "50% -18%", "size": "70vw", "opacity": 0.07, "blur": 90 }],
+        "noise": 0.02,
+        "grid": { "size": 32, "color": "rgba(255,255,255,.03)", "fade": "radial-gradient(120% 80% at 50% 0%, #000 30%, transparent 100%)" }
+      },
+      "card": {
+        "bg": "#0E0F11",
+        "blur": 0,
+        "border": "1px solid #23262B",
+        "inner_highlight": "inset 0 1px 0 rgba(255,255,255,.04)",
+        "radius": "10px",
+        "shadow": "none",
+        "hover": { "border": "rgba(200,255,61,.35)", "shadow": "inset 0 0 0 1px rgba(200,255,61,.20)" },
+        "small_variant": "右栏卡同配方，header 用 mono 11px uppercase"
+      },
+      "type": {
+        "family": "'Inter Display', Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif",
+        "mono": "'JetBrains Mono', ui-monospace",
+        "scale_override": null,
+        "roles": [
+          { "role": "h1", "size": 38, "weight": 700, "tracking": "-0.035em", "leading": 1.08, "color": "--ink" },
+          { "role": "h2", "size": 20, "weight": 600, "tracking": "-0.02em", "leading": 1.3, "color": "--ink" },
+          { "role": "kicker", "size": 11, "weight": 600, "tracking": "0.16em", "style": "uppercase mono", "color": "--accent-text" },
+          { "role": "body", "size": 13, "weight": 400, "leading": 1.7, "color": "--ink-2" },
+          { "role": "num", "size": 26, "weight": 700, "tracking": "-0.03em", "feature": "tabular-nums", "color": "--accent-text" }
+        ]
+      },
+      "hue_bar": { "height": 2, "treatment": "solid，色相亮度提至 62%（--hue-l 62 覆盖），否则暗底发黑" },
+      "notes": [
+        "s5 四个数字用柠檬绿（accent-text），标签灰；主按钮柠檬绿填充 + 深墨文字（16.4:1）",
+        "s9 进度条 track #1C1E22 + inset 1px rgba(255,255,255,.06)，fill 用 --h",
+        "s10 Vault 状态行改 mono 11px，dt 灰 dd 白，行间 1px #23262B",
+        "顶栏 0.6 不透明白？不——顶栏 rgba(5,5,6,.72) + blur 16 + 底边 1px #23262B",
+        "hue 在暗底必须提亮：--hue-l 58%（global 46% 会糊成泥）"
+      ],
+      "cost": "柠檬绿面积一大就刺眼：仅允许出现在数字、主按钮、进度条 fill、kicker；正文与标题永不使用"
+    },
+    {
+      "id": "paper",
+      "name": "宣纸",
+      "en": "PAPER",
+      "route": "纸质/温暖",
+      "mode": "light",
+      "one_liner": "米色纸面 + 衬线标题 + 印章红点缀，把“数字花园”拉回墨水与纤维的年代。",
+      "reference": ["Notion 早期", "Readwise Reader", "Medium", "Kindle 阅读页", "iA Writer"],
+      "tokens": {
+        "--canvas": "#F7F2E7", "--surface": "#FDFBF5", "--surface-2": "#F3EDE0", "--surface-3": "#EBE4D5",
+        "--line": "#E2D8C4", "--line-strong": "#8C7A5E",
+        "--ink": "#2A2118", "--ink-2": "#5A4C3C", "--ink-3": "#6E5F4B",
+        "--accent": "#9C2B1F", "--accent-text": "#8A2A18", "--accent-ink": "#FFF8EE",
+        "--accent-soft": "color-mix(in srgb, #9C2B1F 10%, transparent)",
+        "--seedling": "#96500A", "--growing": "#0A6585", "--evergreen": "#0B6E50", "--danger": "#B42318",
+        "--hue-s": "52%", "--hue-l": "42%",
+        "--r-6": "2px", "--r-8": "3px", "--r-16": "4px", "--r-20": "6px",
+        "--shadow-1": "0 1px 0 rgba(140,122,94,.16)",
+        "--shadow-2": "0 2px 0 rgba(140,122,94,.18)",
+        "--shadow-3": "0 10px 24px -18px rgba(90,76,60,.35)",
+        "--edge-link": "#7A6A52", "--edge-tag": "#9A845F"
+      },
+      "contrast": { "ink/surface": 15.27, "ink-2/surface": 8.01, "ink-3/surface-3": 4.88, "accent-text/surface-3": 6.84, "accent-ink/accent": 7.17, "line-strong/surface-3": 3.28 },
+      "bg": {
+        "base": "#F7F2E7",
+        "layers": [
+          { "type": "radial", "color": "#FFFDF6", "position": "50% 0%", "size": "120vw", "opacity": 0.55 },
+          { "type": "vignette", "color": "#D9CBB0", "opacity": 0.18 }
+        ],
+        "noise": 0.015,
+        "fiber": "repeating-linear-gradient(94deg, rgba(140,122,94,.05) 0 1px, transparent 1px 3px)",
+        "grid": null
+      },
+      "card": {
+        "bg": "#FDFBF5",
+        "blur": 0,
+        "border": "1px solid #E2D8C4",
+        "inner_highlight": "none",
+        "radius": "3px",
+        "shadow": "none（用 0 1px 0 rgba(140,122,94,.18) 的印刷线代替）",
+        "hover": { "background": "#F9F4E8", "border_left": "2px solid var(--accent)" },
+        "divider": "右栏卡之间 1px dashed #E2D8C4"
+      },
+      "type": {
+        "family": "'Newsreader', 'Source Serif 4', Georgia, 'Songti SC', 'SimSun', serif",
+        "body_family": "'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+        "mono": "'JetBrains Mono', ui-monospace",
+        "scale_override": "H1 升到 40px（衬线需更大字号才撑得住）",
+        "roles": [
+          { "role": "h1", "size": 40, "weight": 600, "tracking": "0.005em", "leading": 1.16, "family": "serif", "color": "--ink" },
+          { "role": "h2", "size": 20, "weight": 600, "tracking": "0.01em", "family": "serif", "color": "--ink" },
+          { "role": "kicker", "size": 15, "weight": 400, "tracking": "0.02em", "style": "italic serif", "color": "--accent-text" },
+          { "role": "body", "size": 15, "weight": 400, "leading": 1.85, "family": "sans", "color": "--ink-2" },
+          { "role": "num", "size": 24, "weight": 600, "feature": "tabular-nums", "family": "serif", "color": "--ink" }
+        ]
+      },
+      "hue_bar": { "height": 3, "treatment": "solid @ 70% 不透明度（彩色书签条观感）" },
+      "notes": [
+        "s1 kicker 保留现有 serif italic，但字号从 13 提到 15、改印章红",
+        "s4a 主按钮印章红填充、radius 3、hover 加深到 #86241A；s4b 无边框，下划虚线",
+        "s7/s8 名称用 sans 600，计数用 serif 600（衬线数字有书页感）",
+        "s9 进度条压到 2px，track #E2D8C4，fill --h",
+        "s10 三卡合并视觉为一栏：1px dashed 分隔 + 内边距 20px，取消卡片圆角感"
+      ],
+      "cost": "衬线 ≤12px 在 Windows 会 fallback 到宋体发糊：12px 及以下一律无衬线；serif 只用于 ≥17px"
+    },
+    {
+      "id": "carbon",
+      "name": "终端青",
+      "en": "CARBON",
+      "route": "科技冷色",
+      "mode": "light",
+      "one_liner": "冷灰底 + 点阵网格 + 全 mono 数字，把知识库摆成一张工程仪表板。",
+      "reference": ["IBM Carbon Design System", "GitHub Primer", "Supabase Dashboard", "Cloudflare Dash"],
+      "tokens": {
+        "--canvas": "#F2F5F9", "--surface": "#FFFFFF", "--surface-2": "#EFF3F8", "--surface-3": "#E4EAF2",
+        "--line": "#D9E2EC", "--line-strong": "#74808F",
+        "--ink": "#0D1117", "--ink-2": "#35404D", "--ink-3": "#4E5A68",
+        "--accent": "#0D7C86", "--accent-text": "#0A6B74", "--accent-ink": "#F0FDFF",
+        "--accent-soft": "color-mix(in srgb, #0D7C86 10%, transparent)",
+        "--seedling": "#96500A", "--growing": "#0B6E99", "--evergreen": "#0B6E50", "--danger": "#B42318",
+        "--hue-s": "66%", "--hue-l": "44%",
+        "--r-6": "2px", "--r-8": "3px", "--r-16": "4px", "--r-20": "8px",
+        "--shadow-1": "0 1px 0 #D9E2EC",
+        "--shadow-2": "0 2px 6px -2px rgba(13,17,23,.10)",
+        "--shadow-3": "0 12px 32px -16px rgba(13,17,23,.24)",
+        "--edge-link": "#5A6672", "--edge-tag": "#8A7A5E"
+      },
+      "contrast": { "ink/surface": 18.92, "ink-2/surface": 10.54, "ink-3/surface-3": 5.81, "accent-text/surface-3": 5.15, "accent-ink/accent": 4.76, "line-strong/surface-3": 3.32 },
+      "bg": {
+        "base": "#F2F5F9",
+        "layers": [{ "type": "linear", "gradient": "180deg, #F7FAFD 0%, #F2F5F9 46%, #EDF2F8 100%" }],
+        "noise": 0,
+        "grid": { "size": 16, "color": "rgba(13,17,23,.06)", "style": "dots", "fade": "radial-gradient(90% 70% at 50% 20%, #000 20%, transparent 100%)" }
+      },
+      "card": {
+        "bg": "#FFFFFF",
+        "blur": 0,
+        "border": "1px solid #D9E2EC",
+        "inner_highlight": "none",
+        "radius": "3px",
+        "shadow": "0 1px 0 #D9E2EC",
+        "hover": { "border": "#0D7C86", "background": "#F8FBFE" },
+        "small_variant": "右栏卡顶部 2px #0D7C86 实线"
+      },
+      "type": {
+        "family": "'IBM Plex Sans', Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif",
+        "mono": "'IBM Plex Mono', 'JetBrains Mono', ui-monospace",
+        "scale_override": "H1 降到 30px；H2 保持 17",
+        "roles": [
+          { "role": "h1", "size": 30, "weight": 600, "tracking": "-0.01em", "leading": 1.2, "color": "--ink", "prefix": "▌ 2px 竖条 inset 8px，--accent" },
+          { "role": "h2", "size": 17, "weight": 600, "tracking": "0", "mono_index": "01 / 02 / 03 前缀 11px --ink-3" },
+          { "role": "kicker", "size": 11, "weight": 500, "tracking": "0.2em", "style": "uppercase mono", "color": "--accent-text" },
+          { "role": "body", "size": 13, "weight": 400, "leading": 1.7, "color": "--ink-2" },
+          { "role": "num", "size": 22, "weight": 600, "family": "mono", "feature": "tabular-nums", "color": "--ink" }
+        ]
+      },
+      "hue_bar": { "height": 2, "treatment": "solid 方头，不做圆角" },
+      "notes": [
+        "s4a 主按钮 teal 实色、radius 3、字重 600；s4b 1px 边框 + mono ⌘K，hover 底色 #EFF3F8",
+        "s5 数字全 mono 22px；标签 12px sans；卡片右上角加 8px 的箭头图标 — 方向感来自 GitHub 语汇",
+        "s7 目录卡计数右上对齐、mono；路径与名称同列但 mono 11px",
+        "s9 进度条 4px 方头，track #E4EAF2 + inset 1px #D9E2EC",
+        "分区标题左侧加 mono 序号 01–03，形成“规范文档目录”的秩序感"
+      ],
+      "cost": "2px 圆角让可点控件显得小：所有按钮 padding 提到 10px、最小高度 40px；触摸目标不得低于 44px"
+    },
+    {
+      "id": "nightglass",
+      "name": "夜琉璃",
+      "en": "NIGHTGLASS",
+      "route": "暗色毛玻璃",
+      "mode": "dark",
+      "one_liner": "极光色雾上的深玻璃，既有夜航的对比，又保留玻璃的呼吸边界。",
+      "reference": ["Arc Dark", "Raycast Glass", "Apple Music 暗色播放页", "Linear Dark Glass"],
+      "tokens": {
+        "--canvas": "#0B0D14", "--surface": "#161A24", "--surface-2": "#1B2030", "--surface-3": "#232A3C",
+        "--line": "#2A3143", "--line-strong": "#6C7793",
+        "--ink": "#F2F4FA", "--ink-2": "#B4BCD0", "--ink-3": "#98A2B8",
+        "--accent": "#A78BFA", "--accent-text": "#C4B5FD", "--accent-ink": "#12081F",
+        "--accent-soft": "rgba(167,139,250,.14)",
+        "--seedling": "#F5B84E", "--growing": "#7DD3FC", "--evergreen": "#6EE7B7", "--danger": "#FB7185",
+        "--hue-s": "70%", "--hue-l": "62%",
+        "--r-6": "8px", "--r-8": "12px", "--r-16": "16px", "--r-20": "24px",
+        "--shadow-1": "inset 0 1px 0 rgba(255,255,255,.08)",
+        "--shadow-2": "0 18px 44px -22px rgba(0,0,0,.75)",
+        "--shadow-3": "0 40px 90px -40px rgba(0,0,0,.90)",
+        "--edge-link": "#8C97AD", "--edge-tag": "#B79C6E"
+      },
+      "contrast": { "ink/surface": 15.82, "ink-2/surface": 9.15, "ink-3/surface-3": 5.58, "accent-text/surface-3": 7.75, "accent-ink/accent": 7.14, "line-strong/surface-3": 3.2 },
+      "bg": {
+        "base": "#0B0D14",
+        "layers": [
+          { "type": "blob", "color": "#A78BFA", "position": "10% -6%", "size": "56vw", "opacity": 0.16, "blur": 80 },
+          { "type": "blob", "color": "#22D3EE", "position": "92% 8%", "size": "48vw", "opacity": 0.12, "blur": 80 },
+          { "type": "blob", "color": "#F472B6", "position": "56% 96%", "size": "42vw", "opacity": 0.08, "blur": 90 },
+          { "type": "linear", "gradient": "180deg, transparent 40%, #1E1B4B66 100%" }
+        ],
+        "noise": 0.04,
+        "grid": null
+      },
+      "card": {
+        "bg": "rgba(255,255,255,.06)",
+        "blur": 20, "saturate": 1.5,
+        "border": "1px solid rgba(255,255,255,.10)",
+        "inner_highlight": "inset 0 1px 0 rgba(255,255,255,.12)",
+        "radius": "16px",
+        "shadow": "0 18px 44px -22px rgba(0,0,0,.75)",
+        "hover": { "border": "rgba(167,139,250,.45)", "shadow": "0 0 0 4px rgba(167,139,250,.12)" },
+        "read_surface": "s6 列表底 rgba(255,255,255,.08)，正文在其上保持 ink-2",
+        "small_variant": "右栏 blur 16 / bg rgba(255,255,255,.05)"
+      },
+      "type": {
+        "family": "Inter, 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif",
+        "mono": "'JetBrains Mono', ui-monospace",
+        "scale_override": null,
+        "roles": [
+          { "role": "h1", "size": 38, "weight": 650, "tracking": "-0.03em", "leading": 1.1, "color": "gradient 180deg #FFFFFF → #C4B5FD" },
+          { "role": "h2", "size": 20, "weight": 600, "tracking": "-0.015em", "leading": 1.35, "color": "--ink" },
+          { "role": "kicker", "size": 12, "weight": 500, "tracking": "0.02em", "style": "normal", "color": "--ink-3" },
+          { "role": "body", "size": 13, "weight": 400, "leading": 1.7, "color": "--ink-2" },
+          { "role": "num", "size": 24, "weight": 700, "tracking": "-0.02em", "feature": "tabular-nums", "color": "#FFFFFF" }
+        ]
+      },
+      "hue_bar": { "height": 3, "treatment": "solid + 上方 1px rgba(255,255,255,.25)" },
+      "notes": [
+        "s1 kicker 保持常规字重（不要 uppercase，暗玻璃上全大写会显廉价）",
+        "s4a 主按钮 violet 填充 + 深墨字 #12081F（7.1:1），hover 提到 #B9A2FF；s4b 玻璃按钮 rgba(255,255,255,.06)",
+        "s7/s8 卡片 hover 加 4px 外圈 rgba(167,139,250,.12)，形成“被点亮”的反馈",
+        "s9 进度条 track rgba(255,255,255,.08) + fill --h（--hue-l 62 保证暗底可见）",
+        "v1 与 cloud 主题的差异点：本套必须有背景光斑，否则玻璃配方失去意义"
+      ],
+      "cost": "暗玻璃最容易翻车在文字对比：--ink-3 已提到 5.58；hue 62% 的暖色（devops 32°）会晕光，该色相单独压到 58%"
+    }
+  ],
+  "recommendation": {
+    "safe_pick": ["frost", "prism", "paper"],
+    "bold_pick": ["nocturne", "nightglass"],
+    "risk": ["rime 的正文可读性依赖 .72 阅读底", "plain 去色相后辨识退化", "carbon 小圆角对触控不友好"],
+    "render_order": ["frost", "rime", "prism", "plain", "nocturne", "paper", "carbon", "nightglass"]
+  }
+}

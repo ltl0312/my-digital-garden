@@ -10,8 +10,17 @@ const { confirm } = useConfirm()
 // 外观：皮肤轴（dawn/aurora）× 明暗轴（.dark）× 界面版本轴（v1/v2）三者正交，
 // 这里是第四个入口（其余三处：图标栏星星按钮、顶栏胶囊、移动端用户菜单）。
 const { skin, skinMeta, setSkin } = useSkin()
+
+// 皮肤从 2 套变 10 套后，一列 10 个卡片会在设置页拉成很长的竖条：
+// 按 shared/skins.ts 的 group 分两段（经典 2 / 主题 8），宽屏 lg 起排 4 列。
+const skinGroups = computed(() =>
+  (['classic', 'themed'] as SkinGroup[])
+    .map((key) => ({ key, label: SKIN_GROUP_LABEL[key], items: skinMeta.filter((m) => m.group === key) }))
+    .filter((g) => g.items.length > 0),
+)
 const { isDark, toggleTheme } = useTheme()
 import { APP_VERSION_LABEL } from '#shared/version'
+import { SKIN_GROUP_LABEL, type SkinGroup } from '#shared/skins'
 
 interface KeyRow {
   id: string
@@ -573,22 +582,29 @@ useHead({ title: '管理后台 · 拾光' })
         <!-- 皮肤 -->
         <div>
           <p class="text-ds-xs text-ink-3 mb-2">界面主题</p>
-          <div class="grid gap-2 sm:grid-cols-2">
-            <button
-              v-for="m in skinMeta"
-              :key="m.id"
-              class="text-left px-3.5 py-3 rounded-card border transition-colors duration-micro"
-              :class="skin === m.id ? 'border-accent bg-[var(--accent-soft)]' : 'border-line hover:bg-surface-2'"
-              :aria-pressed="skin === m.id"
-              :data-skin-option="m.id"
-              @click="setSkin(m.id)"
-            >
-              <span class="flex items-center gap-2">
-                <span class="text-ds-sm font-semibold" :class="skin === m.id ? 'text-accent-text' : 'text-ink'">{{ m.label }}</span>
-                <Check v-if="skin === m.id" class="w-3.5 h-3.5 text-accent-text" />
-              </span>
-              <span class="block text-ds-xs text-ink-3 mt-1">{{ m.hint }}</span>
-            </button>
+          <div
+            v-for="g in skinGroups"
+            :key="g.key"
+            class="mb-3 last:mb-0"
+          >
+            <p class="text-ds-xs font-mono uppercase tracking-[0.14em] text-ink-3 mb-1.5">{{ g.label }}</p>
+            <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              <button
+                v-for="m in g.items"
+                :key="m.id"
+                class="text-left px-3.5 py-3 rounded-card border transition-colors duration-micro"
+                :class="skin === m.id ? 'border-accent bg-[var(--accent-soft)]' : 'border-line hover:bg-surface-2'"
+                :aria-pressed="skin === m.id"
+                :data-skin-option="m.id"
+                @click="setSkin(m.id)"
+              >
+                <span class="flex items-center gap-2">
+                  <span class="text-ds-sm font-semibold" :class="skin === m.id ? 'text-accent-text' : 'text-ink'">{{ m.label }}</span>
+                  <Check v-if="skin === m.id" class="w-3.5 h-3.5 text-accent-text" />
+                </span>
+                <span class="block text-ds-xs text-ink-3 mt-1">{{ m.hint }}</span>
+              </button>
+            </div>
           </div>
         </div>
 

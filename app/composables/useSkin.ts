@@ -1,9 +1,25 @@
 import { computed, onBeforeUnmount, onMounted } from 'vue'
+import {
+  SKIN_DEFAULT,
+  SKIN_KEY,
+  SKIN_META,
+  normalizeSkin,
+  type SkinId,
+} from '#shared/skins'
+
+/**
+ * 皮肤清单本身住在 `shared/skins.ts`（唯一所有者：本文件、首帧内联脚本、切换器 UI、
+ * 生成出来的 `skins.css` 共用一份）。本文件只负责把 `<html data-skin>` 变成状态。
+ */
+// 再导出：组件历史上从本文件 import SKIN_META / SKIN_KEY / normalizeSkin，
+// 定义搬去 shared 之后保持入口等价，避免为搬家去改一堆组件。
+export { SKIN_KEY, SKIN_DEFAULT, SKIN_META, normalizeSkin }
+export type { SkinId }
 
 /**
  * 皮肤（skin）与明暗（theme）是两条**正交**的轴：
  *   · theme  → `localStorage['theme'] ∈ {dark, light}` + `<html class="dark">`（useTheme 管）
- *   · skin   → `localStorage['garden-skin'] ∈ {dawn, aurora}` + `<html data-skin="…">`（本文件管）
+ *   · skin   → `localStorage['garden-skin'] ∈ SkinId` + `<html data-skin="…">`（本文件管；id 清单见 shared/skins.ts）
  *
  * 三条硬约束（改动前先读）：
  * 1. **不得把皮肤编码进 theme 值**（例如 'aurora-dark'）。旧版本回滚后仍要能按原语义读回 theme，
@@ -12,30 +28,6 @@ import { computed, onBeforeUnmount, onMounted } from 'vue'
  *    本文件只在挂载后对齐状态，绝不负责"第一次上色"——否则冷启动会先闪一帧 dawn。
  * 3. **切换不得重挂载任何东西**：只改 <html> 的属性，路由、滚动位置、编辑态、草稿全部存活。
  */
-export type SkinId = 'dawn' | 'aurora'
-
-export interface SkinMeta {
-  id: SkinId
-  label: string
-  hint: string
-}
-
-export const SKIN_KEY = 'garden-skin'
-export const SKIN_DEFAULT: SkinId = 'dawn'
-
-/** 入口按钮与切换器共用这一份定义（标签、提示语不各写一遍） */
-export const SKIN_META: readonly SkinMeta[] = [
-  { id: 'dawn', label: '经典', hint: '暖纸 · 墨绿' },
-  { id: 'aurora', label: '流光', hint: '冷雾 · 靛蓝' },
-] as const
-
-/**
- * localStorage 是用户能写坏的地方（旧结构、手改、同步工具回放、大小写）。
- * 只认白名单里的两个值，其余一律静默回落 dawn —— 不报错、不发请求、不清空其它键。
- */
-export const normalizeSkin = (raw: unknown): SkinId =>
-  raw === 'aurora' || raw === 'dawn' ? raw : SKIN_DEFAULT
-
 const readStoredSkin = (): SkinId => {
   try {
     return normalizeSkin(localStorage.getItem(SKIN_KEY))
@@ -61,6 +53,7 @@ const paintSkin = (id: SkinId) => {
 export const useSkin = () => {
   // useState：全应用单源。多个组件（图标栏 / 顶栏切换器 / 用户菜单）同时持有也永远一致
   const skin = useState<SkinId>('skin-id', () => SKIN_DEFAULT)
+  /** 只为历史调用保留；新代码直接比较 `skin.value === 'aurora'` */
   const isAurora = computed(() => skin.value === 'aurora')
 
   /** 真正的落点：改状态 + 改属性 + 落盘。除此之外不做任何事。 */
@@ -130,6 +123,10 @@ export const useSkin = () => {
     else swapWithViewTransition(next)
   }
 
+  /**
+   * 星形按钮的语义仍是"经典 ↔ 流光"两段互换：10 套皮肤点一下就轮转一圈既不可预期、
+   * 也回不到上一套。要精确选皮肤走切换器的弹层（顺序 = `SKIN_META`）。
+   */
   const toggleSkin = () => setSkin(skin.value === 'aurora' ? 'dawn' : 'aurora')
 
   const onStorage = (e: StorageEvent) => {

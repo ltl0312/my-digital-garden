@@ -1,0 +1,4 @@
+# 渲染产物不入库：`node docs/design/preview/build-preview.mjs` 一行重建 shell 与联系表，
+# 截图再用 README 里的 headless Chrome 命令重出。入库只保留生成源码与规格。
+*.html
+shots/

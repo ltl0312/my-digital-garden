@@ -1,4 +1,8 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+// 皮肤白名单与 useSkin 同源：内联脚本里绝不能出现第二份手写的 id 列表，
+// 否则「加了一套皮肤但首帧不认它」会表现为冷启动闪回 dawn（且极难复现）。
+import { SKIN_IDS } from './shared/skins'
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
@@ -25,8 +29,8 @@ export default defineNuxtConfig({
           // FOUC 防护：body 渲染前同步应用「明暗 + 皮肤」两条轴。
           // 两处判定必须与 useTheme.ts / useSkin.ts 同源同白名单，否则冷启动会先闪一帧旧皮肤：
           //   theme → 'dark' | 'light'（缺省跟随系统 prefers-color-scheme）
-          //   skin  → 'dawn' | 'aurora'（缺省/脏值一律 dawn，与 normalizeSkin 一致）
-          innerHTML: `(function(){try{var d=document.documentElement,t=localStorage.getItem('theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches)){d.classList.add('dark')}var s=localStorage.getItem('garden-skin');if(s==='aurora'||s==='dawn'){d.setAttribute('data-skin',s)}}catch(e){}})()`, 
+          //   skin  → shared/skins.ts 的 SKIN_IDS（缺省/脏值一律不写，由 CSS 的 :root 兜底为 dawn）
+          innerHTML: `(function(){try{var K=${JSON.stringify(SKIN_IDS)},d=document.documentElement,t=localStorage.getItem('theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches)){d.classList.add('dark')}var s=localStorage.getItem('garden-skin');if(K.indexOf(s)>-1){d.setAttribute('data-skin',s)}}catch(e){}})()`, 
         },
       ],
     },
@@ -34,7 +38,11 @@ export default defineNuxtConfig({
   // skin-aurora.css 必须排在 main.css 之后：它只写 html[data-skin="aurora"] 规则，
   // 特异性(0,2,1 / 0,1,1)足以压过 main.css 的 :root 与 .dark(0,1,0)，
   // 但它内部同属性竞争时依赖"后出现者胜"，放在最后可以覆盖 katex 等第三方样式。
-  css: ['~/assets/css/main.css', 'katex/dist/katex.min.css', '~/assets/css/skin-aurora.css', '~/assets/css/app-v2.css'],
+  // skins.css 必须排在**最后**（app-v2.css 之后）：它要用一份选择器同时压过
+  //   · main.css / skin-aurora.css 的 :root 与 .dark 令牌
+  //   · app-v2.css 里 `html[data-app="v2"] .minimal-header::before` 的 blur(16px)
+  // 它只写 html[data-skin="<8 个新 id>"]，不触碰 dawn / aurora。
+  css: ['~/assets/css/main.css', 'katex/dist/katex.min.css', '~/assets/css/skin-aurora.css', '~/assets/css/app-v2.css', '~/assets/css/skins.css'],
   postcss: {
     plugins: {
       tailwindcss: {},
