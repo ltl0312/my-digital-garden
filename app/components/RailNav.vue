@@ -1,20 +1,9 @@
 <script setup lang="ts">
-import { Sun, Moon, PanelLeft, Sparkles } from 'lucide-vue-next'
+import { Sun, Moon, PanelLeft, LogOut } from 'lucide-vue-next'
 
-// RailNav（spec ch.4/6）：60px 图标栏 —— 品牌 / 主导航 / 侧栏开关 / 主题 / 退出
-//
-// 导航项来自 useNavItems 单源（与手机端底部 TabBar 共用同一份定义）。
-// 这里顺带修掉一个既有缺陷：原先写成 `if (isAdmin) push('/admin')`，
-// 但 spec 8.4 明确「我的密钥」**所有角色可见**（pages/admin.vue:185 起对全角色渲染身份卡），
-// 于是普通用户在桌面端没有任何入口能进入自己的密钥。现在第四项恒在，
-// 标签按 `canManage` 在「管理后台 / 我的密钥」之间切换（与顶栏用户菜单口径一致）。
+// RailNav：60px 图标栏 —— 品牌 / 主导航 / 侧栏开关 / 明暗切换 / 退出
 const route = useRoute()
 const { isDark, toggleTheme } = useTheme()
-// 皮肤（skin）与明暗（theme）是两条正交的轴：这是"换皮肤"的桌面入口，
-// 与下面那个太阳/月亮按钮（换明暗）并列，互不替代。
-const { skin, toggleSkin } = useSkin()
-const skinLabel = computed(() => (skin.value === 'aurora' ? '流光' : '经典'))
-const skinNextLabel = computed(() => (skin.value === 'aurora' ? '经典' : '流光'))
 const items = useNavItems()
 
 defineProps<{ sidebarOpen: boolean }>()
@@ -33,6 +22,7 @@ const emit = defineEmits<{ (e: 'toggle-sidebar'): void; (e: 'logout'): void }>()
       to="/"
       class="w-10 h-10 mb-2 shrink-0 rounded-ctl flex items-center justify-center text-accent hover:text-[var(--accent-hover,var(--accent))] transition-colors duration-micro"
       title="拾光 · 数字花园"
+      aria-label="拾光 · 返回首页"
     >
       <GardenMark :size="26" />
     </NuxtLink>
@@ -62,9 +52,11 @@ const emit = defineEmits<{ (e: 'toggle-sidebar'): void; (e: 'logout'): void }>()
     <div class="flex-1"></div>
 
     <button
+      type="button"
       class="w-10 h-10 rounded-ctl flex items-center justify-center transition-colors duration-micro"
-      :class="sidebarOpen ? 'bg-[var(--accent-soft)] text-accent-text' : 'text-ink-3 hover:text-ink hover:bg-surface-3'"
-      title="收起 / 展开侧栏（⌘\）"
+      :class="sidebarOpen ? 'bg-accent-soft text-accent-text' : 'text-ink-3 hover:text-ink hover:bg-surface-3'"
+      title="收起 / 展开侧栏（⌘B）"
+      :aria-label="sidebarOpen ? '收起目录侧栏' : '展开目录侧栏'"
       :aria-pressed="sidebarOpen"
       @click="emit('toggle-sidebar')"
     >
@@ -72,9 +64,10 @@ const emit = defineEmits<{ (e: 'toggle-sidebar'): void; (e: 'logout'): void }>()
     </button>
 
     <button
+      type="button"
       class="w-10 h-10 rounded-ctl flex items-center justify-center text-ink-3 hover:text-ink hover:bg-surface-3 transition-colors duration-micro"
-      title="切换主题"
-      aria-label="切换明暗主题"
+      :title="isDark ? '切换到亮色' : '切换到暗色'"
+      :aria-label="isDark ? '切换到亮色' : '切换到暗色'"
       :aria-pressed="isDark"
       @click="toggleTheme"
     >
@@ -82,31 +75,14 @@ const emit = defineEmits<{ (e: 'toggle-sidebar'): void; (e: 'logout'): void }>()
       <Moon v-else class="w-[18px] h-[18px]" />
     </button>
 
-    <!-- 换皮肤：与上面的明暗开关并列，两个轴互不替代 -->
     <button
-      class="relative w-10 h-10 rounded-ctl flex items-center justify-center transition-colors duration-micro"
-      :class="skin === 'aurora'
-        ? 'bg-[var(--accent-soft)] text-accent-text'
-        : 'text-ink-3 hover:text-ink hover:bg-surface-3'"
-      :title="`主题：${skinLabel}（点击切换到${skinNextLabel}）`"
-      :aria-label="`界面主题：${skinLabel}，点击切换到${skinNextLabel}`"
-      :aria-pressed="skin === 'aurora'"
-      @click="toggleSkin"
-    >
-      <Sparkles class="w-[18px] h-[18px]" />
-      <span
-        v-if="skin === 'aurora'"
-        class="absolute right-1 bottom-1 w-1.5 h-1.5 rounded-full bg-accent"
-        aria-hidden="true"
-      ></span>
-    </button>
-
-    <button
+      type="button"
       class="w-10 h-10 mt-1 rounded-ctl flex items-center justify-center text-ink-3 hover:text-danger hover:bg-surface-3 transition-colors duration-micro"
       title="退出登录"
+      aria-label="退出登录"
       @click="emit('logout')"
     >
-      <span class="text-xs font-semibold">退</span>
+      <LogOut class="w-[17px] h-[17px]" />
     </button>
   </nav>
 </template>

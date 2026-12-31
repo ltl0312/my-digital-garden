@@ -50,7 +50,7 @@ const { domains } = useFacets()
 const { reloadToken, generating, progress, pendingTotal } = useSuggestionReview()
 
 const rows = ref<SuggestRow[]>([])
-/** 服务端回报的**全库**待审数（可能大于 rows.length：接口有 500 条上限） */
+/** 服务端回报的**全库**待审数（可能大于 rows.length：单次最多载入 5000 条） */
 const totalPending = ref(0)
 const loading = ref(false)
 const busy = ref(false)
@@ -62,11 +62,39 @@ const drafts = ref<Record<string, Draft>>({})
 /** 逐行的手输标签输入框 */
 const newTag = ref<Record<string, string>>({})
 
+/** 筛选：文本（标题/标签/领域一起搜）、置信度门槛、只看「通过就会改文件」的条目 */
+const filterText = ref('')
+const minConf = ref(0)
+const onlyChanging = ref(false)
+/** 键盘连批用的游标：j/k 移动，a 通过、r 驳回，作用在游标那一行 */
+const cursor = ref(0)
+
 /** 只看指定 id 的那些条目（onlyIds 为空即不过滤） */
-const focused = computed(() => {
+const scoped = computed(() => {
   const ids = props.onlyIds || []
   if (!ids.length) return rows.value
   return rows.value.filter(r => ids.includes(r.id))
+})
+
+const focused = computed(() => {
+  const q = filterText.value.trim().toLowerCase()
+  return scoped.value.filter((r) => {
+    if (minConf.value > 0 && r.confidence < minConf.value) return false
+    if (onlyChanging.value && changeSummary(r) === '无变化') return false
+    if (!q) return true
+    return [r.title, r.domain || '', r.currentDomain || '', ...r.tags, ...r.currentTags]
+      .join(' ')
+      .toLowerCase()
+      .includes(q)
+  })
+})
+
+/** 游标落在筛选后的第几行上（越界自动夹紧，避免筛选后 j/k 空转） */
+const activeRow = computed(() => {
+  const list = focused.value
+  if (!list.length) return null
+  const idx = Math.min(Math.max(cursor.value, 0), list.length - 1)
+  return list[idx] || null
 })
 
 const domainOptions = computed(() => {
@@ -82,10 +110,10 @@ const domainOptions = computed(() => {
 const load = async () => {
   loading.value = true
   try {
-    // limit=500 是服务端上限（server/api/admin/suggestions/index.get.ts）。不传就只有 200 条，
-    // 而徽标显示的是**全库**待审数 —— 待审超过 200 时「徽标 500、列表 200」就是同一类
-    // 「数字对不上」的错觉，所以这里要上限 + 下面把被截断的事实说出来。
-    const res = await $fetch<{ items: SuggestRow[]; pending: number }>('/api/admin/suggestions?limit=500')
+    // 服务端默认 1000 条、硬上限 10000（只是防内存，不是业务限制）。这里直接要 5000：
+    // 待审常态就是几百到一两千条，「全选通过」必须覆盖到用户看到的全部条目；
+    // 若仍被截断，下面会把「徽标 pending / 列表已载入」的差额如实说出来。
+    const res = await $fetch<{ items: SuggestRow[]; pending: number }>('/api/admin/suggestions?limit=5000')
     rows.value = res.items
     totalPending.value = res.pending ?? res.items.length
     // 徽标与本名单同源（见 useSuggestionReview 的 pendingTotal 注释）
@@ -138,6 +166,28 @@ const toggleAll = () => {
 }
 
 const draftOf = (id: string): Draft => drafts.value[id] || { tags: [], domainMode: 'keep', domain: '' }
+
+/**
+ * 批量设定领域策略（作用在当前可见条目上）。
+ * 'keep' = 沿用目录派生的领域 —— 路径已经说明了归属，就别让标签余弦去猜；
+ * 'set'  = 采用建议领域（AI/规则算出来的那个）。
+ * 单条的 keep/set 仍然可以覆盖这里的批量决定。
+ */
+const setAllDomainMode = (mode: 'keep' | 'set') => {
+  const ids = focused.value.map(r => r.id)
+  if (!ids.length) return
+  const next: Record<string, Draft> = { ...drafts.value }
+  for (const row of focused.value) {
+    const d = draftOf(row.id)
+    next[row.id] = {
+      tags: d.tags,
+      domainMode: mode,
+      domain: mode === 'set' ? (row.domain || row.currentDomain || d.domain) : d.domain
+    }
+  }
+  drafts.value = next
+  toast.success(mode === 'keep' ? `已让 ${ids.length} 条沿用目录领域` : `已让 ${ids.length} 条采用建议领域`)
+}
 
 const toggleTag = (row: SuggestRow, name: string) => {
   const d = draftOf(row.id)
@@ -237,6 +287,13 @@ const submit = async (ids: string[], action: 'approve' | 'reject') => {
     } else {
       toast.success(`已驳回 ${res.rejected} 条，笔记未改动`)
     }
+    // 记下这一批「真正通过」的 id：撤销按钮只认最后一批，避免误撤销更早的审核。
+    // results 与服务端 rawItems 同序（服务端逐条 push），所以按下标对齐即可。
+    if (action === 'approve') {
+      lastApproved.value = res.results.length === ids.length
+        ? ids.filter((_, i) => res.results[i]?.ok)
+        : ids
+    }
     if (removed.length) {
       toast.warn(`这次审核从笔记里移除了 ${removed.length} 个标签：${removed.slice(0, 6).join('、')}${removed.length > 6 ? '…' : ''}（如属误删，重新勾选它们再通过一次即可加回）`)
     }
@@ -249,7 +306,82 @@ const submit = async (ids: string[], action: 'approve' | 'reject') => {
   }
 }
 
+// ── 撤销：审核写入是不可逆的写盘，唯一的退路是审计快照 ────────────────────
+const lastApproved = ref<string[]>([])
+const reverting = ref(false)
+const revertLast = async () => {
+  if (!lastApproved.value.length) return
+  const ok = await confirm({
+    title: `撤销最近一次通过（${lastApproved.value.length} 条）`,
+    message: '按审核时记录的 before 快照把标签与领域写回原样，vault 文件会被再次修改。',
+    confirmText: '撤销并写回',
+    danger: true
+  })
+  if (!ok) return
+  reverting.value = true
+  try {
+    const res = await $fetch<{ total: number; reverted: number; failed: number }>('/api/admin/suggestions/revert', {
+      method: 'POST',
+      body: { ids: lastApproved.value }
+    })
+    if (res.failed) toast.warn(`撤销 ${res.reverted} 条，${res.failed} 条失败（可能已被后续审核覆盖）`)
+    else toast.success(`已撤销 ${res.reverted} 条，笔记回到审核前的样子`)
+    lastApproved.value = []
+    emit('applied')
+    await load()
+  } catch (e: any) {
+    toast.error(e?.data?.message || '撤销失败')
+  } finally {
+    reverting.value = false
+  }
+}
+
+// ── 键盘连批：j/k 移动游标，a 通过、r 驳回，Ctrl+Enter 通过所有勾选 ─────────
+const onKey = (e: KeyboardEvent) => {
+  if (!props.open) return
+  const el = e.target as HTMLElement | null
+  if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault()
+    void submit(checkedIds.value, 'approve')
+    return
+  }
+  const list = focused.value
+  if (!list.length) return
+  if (e.key === 'j' || e.key === 'ArrowDown') {
+    e.preventDefault()
+    cursor.value = Math.min(cursor.value + 1, list.length - 1)
+  } else if (e.key === 'k' || e.key === 'ArrowUp') {
+    e.preventDefault()
+    cursor.value = Math.max(cursor.value - 1, 0)
+  } else if (e.key === 'a' && activeRow.value) {
+    e.preventDefault()
+    void submit([activeRow.value.id], 'approve')
+  } else if (e.key === 'r' && activeRow.value) {
+    e.preventDefault()
+    void submit([activeRow.value.id], 'reject')
+  }
+}
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+
 const checkedIds = computed(() => focused.value.filter(r => selected.value.has(r.id)).map(r => r.id))
+// 分页切片：5000 条待审卡若一次全挂载 DOM + AppSelect 监听会直接卡死页面，限制单页 30 条
+const REVIEW_PAGE_SIZE = 30
+const reviewPage = ref(1)
+const reviewTotalPages = computed(() => Math.max(1, Math.ceil(focused.value.length / REVIEW_PAGE_SIZE)))
+const pagedFocused = computed(() => {
+  const start = (reviewPage.value - 1) * REVIEW_PAGE_SIZE
+  return focused.value.slice(start, start + REVIEW_PAGE_SIZE)
+})
+watch([filterText, minConf, onlyChanging, () => props.open], () => { reviewPage.value = 1 })
+watch(reviewTotalPages, (tp) => { if (reviewPage.value > tp) reviewPage.value = tp })
+const minConfOptions = [
+  { value: '0', label: '全部' },
+  { value: '30', label: '≥ 30%' },
+  { value: '50', label: '≥ 50%' },
+  { value: '70', label: '≥ 70%' },
+]
 const confClass = (c: number) =>
   c >= 70 ? 'text-evergreen' : c >= 40 ? 'text-growing' : 'text-danger'
 const engineLabel = (e: string) => (e === 'rules+llm' ? '规则 + AI' : '规则')
@@ -290,15 +422,15 @@ const domainFromLabel = (f: string) =>
     </div>
 
     <template v-else>
-      <!-- 名单被接口上限截断时必须说出来：徽标显示全库待审数，列表只载入前 500 条，
-           不解释就成了「显示 500 条、点进去还是这些」的另一种数字对不上。 -->
+      <!-- 名单被接口上限截断时必须说出来：徽标显示全库待审数，列表只载入前面那部分，
+           不解释就成了「显示 5000 条、点进去还是这些」的另一种数字对不上。 -->
       <div
         v-if="totalPending > focused.length"
         data-testid="review-truncated"
         class="mb-3 rounded-ctl border border-line bg-surface-2 px-3 py-2 text-ds-xs text-ink-2"
       >
         待审共 <strong class="text-ink">{{ totalPending }}</strong> 条，这里载入前
-        <strong class="text-ink">{{ focused.length }}</strong> 条（接口上限 500）。处理完这批后重新打开会载入剩余部分。
+        <strong class="text-ink">{{ focused.length }}</strong> 条（单次载入上限 5000）。处理完这批后重新打开会载入剩余部分。
       </div>
       <!-- 全选（只作用于当前可见条目） -->
       <div class="flex items-center justify-between gap-3 pb-3 mb-1 border-b border-line sticky top-0 bg-surface z-10">
@@ -317,12 +449,48 @@ const domainFromLabel = (f: string) =>
         <span class="text-ds-xs text-ink-3">按置信度从低到高排列</span>
       </div>
 
+      <!-- 筛选条：待审动辄上千条，先收窄再全选，比在列表里翻找可靠 -->
+      <div class="flex flex-wrap items-center gap-2 pb-3">
+        <input
+          v-model="filterText"
+          class="flex-1 min-w-[180px] px-3 py-1.5 rounded-ctl bg-surface border border-line-strong text-ds-sm text-ink placeholder-ink-3 focus:border-[color:var(--accent-60)] transition-colors duration-micro"
+          placeholder="筛标题 / 标签 / 领域…"
+        />
+        <div class="text-ds-xs text-ink-3 inline-flex items-center gap-1.5">
+          <span>置信度</span>
+          <AppSelect
+            size="sm"
+            :model-value="String(minConf)"
+            :options="minConfOptions"
+            @update:model-value="(v: string) => minConf = Number(v) || 0"
+          />
+        </div>
+        <label class="text-ds-xs text-ink-3 inline-flex items-center gap-1.5">
+          <input v-model="onlyChanging" type="checkbox" class="w-3.5 h-3.5 accent-[var(--accent)]" />
+          只看会改文件的
+        </label>
+        <button
+          type="button"
+          class="px-2.5 py-1.5 rounded-ctl text-ds-xs border border-line-strong text-ink-2 hover:text-ink transition-colors duration-micro"
+          @click="setAllDomainMode('keep')"
+        >全部跟随目录</button>
+        <button
+          type="button"
+          class="px-2.5 py-1.5 rounded-ctl text-ds-xs border border-line-strong text-ink-2 hover:text-ink transition-colors duration-micro"
+          @click="setAllDomainMode('set')"
+        >全部按建议领域</button>
+        <span class="text-ds-xs text-ink-3">j/k 移动 · a 通过 · r 驳回 · Ctrl+Enter 通过所选</span>
+      </div>
+
       <ul class="space-y-3 pb-2">
         <li
-          v-for="row in focused"
+          v-for="row in pagedFocused"
           :key="row.id"
           class="rounded-card border p-4 transition-colors duration-micro"
-          :class="selected.has(row.id) ? 'border-[color:var(--accent-45)] bg-[var(--accent-soft)]' : 'border-line bg-surface-2'"
+          :class="[
+            selected.has(row.id) ? 'border-[color:var(--accent-45)] bg-[var(--accent-soft)]' : 'border-line bg-surface-2',
+            activeRow?.id === row.id ? 'ring-1 ring-[color:var(--accent-60)]' : ''
+          ]"
         >
           <!-- 头部：勾选 + 标题 + 置信度 -->
           <div class="flex items-start gap-3">
@@ -477,9 +645,23 @@ const domainFromLabel = (f: string) =>
           </div>
         </li>
       </ul>
+
+      <div v-if="reviewTotalPages > 1" class="pt-3 pb-1">
+        <Pagination
+          :page="reviewPage"
+          :total-pages="reviewTotalPages"
+          @change="(p: number) => reviewPage = p"
+        />
+      </div>
     </template>
 
     <template #footer>
+      <button
+        v-if="lastApproved.length"
+        class="px-4 py-2 rounded-ctl text-ds-sm border border-[color:var(--danger-40)] text-danger hover:bg-surface-3 transition-colors duration-micro inline-flex items-center gap-1.5 disabled:opacity-45"
+        :disabled="busy || reverting"
+        @click="revertLast"
+      >{{ reverting ? '撤销中…' : `撤销上次通过（${lastApproved.length}）` }}</button>
       <button
         class="px-4 py-2 rounded-ctl text-ds-sm border border-line bg-surface text-ink-2 hover:bg-surface-3 transition-colors duration-micro"
         @click="emit('update:open', false)"

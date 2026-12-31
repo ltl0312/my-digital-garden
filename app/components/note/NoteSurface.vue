@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { History, Info } from 'lucide-vue-next'
 
+// 异步分包加载 CodeMirror 6，纯阅读场景零包体积开销
+const NoteEditor = defineAsyncComponent(() => import('./NoteEditor.vue'))
+
 /**
  * 正文的**读 / 写同一轴线**：阅读态（ArticleReader）与编辑态（textarea）在这里切换，
  * 两者的可用宽度、页边距、行首位置完全一致 —— 「点编辑，正文不跳」是这个组件唯一的职责。
@@ -32,6 +35,8 @@ const emit = defineEmits<{
   (e: 'retry-save'): void
   (e: 'retry-load'): void
   (e: 'discard-restored'): void
+  (e: 'save'): void
+  (e: 'cancel'): void
 }>()
 
 const draftChars = computed(() => draft.value.replace(/\s/g, '').length)
@@ -94,24 +99,13 @@ const draftMinutes = computed(() => Math.max(1, Math.round(draft.value.length / 
 
     <ArticleReader v-else-if="note && !editing" :note="note" :breadcrumb="breadcrumb" :header="header" />
 
-    <div v-else-if="editing" data-note-editor>
-      <textarea
+    <ClientOnly v-else-if="editing">
+      <NoteEditor
         v-model="draft"
-        spellcheck="false"
-        class="note-editor block w-full resize-y bg-transparent text-ink font-mono text-ds-sm leading-prose outline-none"
-        :class="chrome === 'card'
-          ? 'h-[62vh] rounded-[12px] border border-line bg-surface-2 p-4 focus:border-[color:var(--accent-60)]'
-          : 'h-[64vh] rounded-[8px] border border-transparent px-0 py-1 focus:border-transparent'"
-      ></textarea>
-      <div class="mt-3 flex items-center justify-between border-t border-line pt-2 text-ds-xs text-ink-3 font-mono">
-        <span>{{ draftChars }} 字</span>
-        <span>预计 {{ draftMinutes }} 分钟</span>
-      </div>
-    </div>
+        :chrome="chrome"
+        @save="emit('save')"
+        @cancel="emit('cancel')"
+      />
+    </ClientOnly>
   </div>
 </template>
-
-<style scoped>
-/* 去框化的编辑区：与阅读态同轴线，聚焦时不加外发光，只让 caret 与光标行说话 */
-.note-editor:focus-visible { outline: none; box-shadow: none; }
-</style>

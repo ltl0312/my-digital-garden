@@ -1,26 +1,11 @@
 <script setup lang="ts">
-import { Copy, Check, Eye, EyeOff, ShieldAlert, ShieldCheck, KeyRound, Plus, Trash2, Tags, Sparkles, Play, Bot, PlugZap, Info, AlertTriangle, ListChecks, Link2Off } from 'lucide-vue-next'
+import { Copy, Check, Eye, EyeOff, ShieldAlert, KeyRound, Plus, Trash2, Tags, Sparkles, Play, Bot, PlugZap, Info, AlertTriangle, ListChecks } from 'lucide-vue-next'
 
 const requestFetch = useRequestFetch()
 const { me } = useAuth()
 const { actorRole, isRoot, canManage, canCreateRole, canToggleKey, canDeleteKey, canChangeRoleKey } = useRoles()
 const toast = useToast()
 const { confirm } = useConfirm()
-
-// 外观：皮肤轴（dawn/aurora）× 明暗轴（.dark）× 界面版本轴（v1/v2）三者正交，
-// 这里是第四个入口（其余三处：图标栏星星按钮、顶栏胶囊、移动端用户菜单）。
-const { skin, skinMeta, setSkin } = useSkin()
-
-// 皮肤从 2 套变 10 套后，一列 10 个卡片会在设置页拉成很长的竖条：
-// 按 shared/skins.ts 的 group 分两段（经典 2 / 主题 8），宽屏 lg 起排 4 列。
-const skinGroups = computed(() =>
-  (['classic', 'themed'] as SkinGroup[])
-    .map((key) => ({ key, label: SKIN_GROUP_LABEL[key], items: skinMeta.filter((m) => m.group === key) }))
-    .filter((g) => g.items.length > 0),
-)
-const { isDark, toggleTheme } = useTheme()
-import { APP_VERSION_LABEL } from '#shared/version'
-import { SKIN_GROUP_LABEL, type SkinGroup } from '#shared/skins'
 
 interface KeyRow {
   id: string
@@ -46,8 +31,15 @@ const created = ref<{ key: string; role: string; label: string } | null>(null)
 const revealed = ref<Set<string>>(new Set())
 const copiedField = ref('')
 
+const keysError = ref(false)
 const loadKeys = async () => {
-  keys.value = await requestFetch<KeyRow[]>('/api/admin/keys')
+  keysError.value = false
+  try {
+    keys.value = await requestFetch<KeyRow[]>('/api/admin/keys')
+  } catch {
+    keys.value = []
+    keysError.value = true
+  }
 }
 await loadKeys()
 
@@ -339,6 +331,10 @@ const applyAiPublic = (p: AiPublic) => {
 }
 
 const loadAiSettings = async () => {
+  if (!canManage.value) {
+    aiPub.value = null
+    return
+  }
   try {
     const res = await requestFetch<{ llm: AiPublic }>('/api/admin/settings/llm')
     applyAiPublic(res.llm)
@@ -454,50 +450,6 @@ const testAi = async () => {
   }
 }
 
-// —— 断链巡检 ——
-// 扫描是全库遍历，成本不低，所以只在用户点按钮时 POST 触发；页面打开只 GET 上次结果。
-// 三份状态分开存：结果（broken）、进行中（brokenScanning）、失败（brokenError）。
-// 分开的理由是四态必须能区分：失败绝不能渲染成「没有断链」，那等于把 403/网络错误当好消息。
-interface BrokenSource { slug: string; title: string }
-interface BrokenItem { target: string; count: number; sources: BrokenSource[] }
-interface BrokenReport { scannedAt: string | null; items: BrokenItem[]; total: number }
-
-const broken = ref<BrokenReport | null>(null)
-const brokenScanning = ref(false)
-const brokenError = ref('')
-const brokenTouched = ref(false) // 用来区分「还没问过后端」与「后端说没扫过」
-
-const loadBroken = async () => {
-  brokenError.value = ''
-  try {
-    broken.value = await requestFetch<BrokenReport>('/api/admin/health/broken')
-  } catch (e: any) {
-    brokenError.value = e?.data?.message || e?.message || '没能读取巡检结果'
-  } finally {
-    brokenTouched.value = true
-  }
-}
-
-const scanBroken = async () => {
-  if (brokenScanning.value) return
-  brokenScanning.value = true
-  brokenError.value = ''
-  try {
-    await $fetch<{ ok: true; scannedAt: string; total: number }>('/api/admin/health/broken', { method: 'POST' })
-    // POST 只回 total，明细仍从 GET 取 —— 两处各拼一份结构迟早会漂
-    broken.value = await requestFetch<BrokenReport>('/api/admin/health/broken')
-  } catch (e: any) {
-    brokenError.value = e?.data?.message || e?.message || '扫描失败'
-  } finally {
-    brokenScanning.value = false
-    brokenTouched.value = true
-  }
-}
-
-onMounted(() => {
-  if (canManage.value) void loadBroken()
-})
-
 useHead({ title: '管理后台 · 拾光' })
 </script>
 
@@ -572,76 +524,8 @@ useHead({ title: '管理后台 · 拾光' })
       </div>
     </section>
 
-    <!-- 外观：皮肤 / 明暗 / 界面版本（四个主题入口之一，两版骨架都在） -->
-    <section class="mb-6 rounded-card border border-line bg-surface p-5" data-admin-appearance>
-      <h2 class="text-ds-lg font-semibold text-ink mb-4 flex items-center gap-2">
-        <Sparkles class="w-4 h-4 text-accent-text" />外观
-      </h2>
-
-      <div class="space-y-4">
-        <!-- 皮肤 -->
-        <div>
-          <p class="text-ds-xs text-ink-3 mb-2">界面主题</p>
-          <div
-            v-for="g in skinGroups"
-            :key="g.key"
-            class="mb-3 last:mb-0"
-          >
-            <p class="text-ds-xs font-mono uppercase tracking-[0.14em] text-ink-3 mb-1.5">{{ g.label }}</p>
-            <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              <button
-                v-for="m in g.items"
-                :key="m.id"
-                class="text-left px-3.5 py-3 rounded-card border transition-colors duration-micro"
-                :class="skin === m.id ? 'border-accent bg-[var(--accent-soft)]' : 'border-line hover:bg-surface-2'"
-                :aria-pressed="skin === m.id"
-                :data-skin-option="m.id"
-                @click="setSkin(m.id)"
-              >
-                <span class="flex items-center gap-2">
-                  <span class="text-ds-sm font-semibold" :class="skin === m.id ? 'text-accent-text' : 'text-ink'">{{ m.label }}</span>
-                  <Check v-if="skin === m.id" class="w-3.5 h-3.5 text-accent-text" />
-                </span>
-                <span class="block text-ds-xs text-ink-3 mt-1">{{ m.hint }}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- 界面模式：三套常驻模式走下拉框，沉浸是单独一层视图（进去能一键退出，回到进来前的模式）。 -->
-        <div>
-          <p class="text-ds-xs text-ink-3 mb-2">界面模式</p>
-          <div class="flex flex-wrap items-center gap-2">
-            <AppStyleMenu />
-            <ImmersiveToggle />
-          </div>
-          <p class="mt-2 text-ds-xs text-ink-3 leading-summary">经典 / 极简 / 工作台三套常驻模式随时可切换；沉浸模式是一个可进可退的独立视图，退出后回到进来前的那套模式。切换时当前路由保持不变。</p>
-        </div>
-
-        <!-- 版本：唯一来源 shared/version.ts -->
-        <div class="flex items-center justify-between gap-3 pt-3 border-t border-line">
-          <div>
-            <p class="text-ds-sm text-ink">版本</p>
-            <p class="text-ds-xs text-ink-3 mt-0.5">当前部署的数字花园版本号</p>
-          </div>
-          <span class="h-9 inline-flex items-center px-3 rounded-pill border border-line text-ds-sm text-ink-2 font-mono" data-app-version>{{ APP_VERSION_LABEL }}</span>
-        </div>
-
-        <!-- 明暗 -->
-        <div class="flex items-center justify-between gap-3 pt-3 border-t border-line">
-          <div>
-            <p class="text-ds-sm text-ink">明暗</p>
-            <p class="text-ds-xs text-ink-3 mt-0.5">当前：{{ isDark ? '暗色' : '亮色' }}（两套皮肤各有自己的亮暗令牌）</p>
-          </div>
-          <button
-            class="h-9 px-3 rounded-pill border border-line text-ds-sm text-ink-2 hover:bg-surface-2 transition-colors duration-micro"
-            :aria-pressed="isDark"
-            data-admin-theme-toggle
-            @click="toggleTheme()"
-          >切换到{{ isDark ? '亮色' : '暗色' }}</button>
-        </div>
-      </div>
-    </section>
+    <!-- 外观：抽离至独立模块 -->
+    <AdminAppearanceSection />
 
     <!-- 密钥管理：同一路由三种形态（spec 8.3） -->
     <template v-if="canManage">
@@ -979,79 +863,8 @@ useHead({ title: '管理后台 · 拾光' })
       </div>
     </section>
 
-    <!-- 断链巡检：[[目标]] 指向不存在的笔记时，读者点进去是 404，作者自己通常发现不了 -->
-    <section v-if="canManage" class="mb-6 rounded-card border border-line bg-surface p-5">
-      <div class="flex items-start justify-between gap-3 mb-1">
-        <h2 class="text-ds-lg font-semibold text-ink flex items-center gap-2">
-          <Link2Off class="w-4 h-4 text-accent-text" />断链巡检
-        </h2>
-        <button
-          class="shrink-0 px-4 py-2 rounded-ctl text-ds-sm font-semibold transition-colors duration-base"
-          :class="brokenScanning
-            ? 'bg-surface-3 text-ink-3 cursor-not-allowed'
-            : 'bg-accent text-[var(--accent-ink)] hover:opacity-90'"
-          :disabled="brokenScanning"
-          @click="scanBroken"
-        >{{ brokenScanning ? '扫描中…' : '开始扫描' }}</button>
-      </div>
-      <p class="text-ds-xs text-ink-3 mb-4">
-        <template v-if="broken?.scannedAt">上次扫描：{{ rel(broken.scannedAt) }}</template>
-        <template v-else-if="!brokenTouched">正在读取上次扫描结果…</template>
-        <template v-else>还没有扫描记录 —— 点右上角按钮检查一遍全库双链。</template>
-      </p>
-
-      <!-- 失败：与「没有断链」必须长得完全不同，否则 403/超时会被读成好消息 -->
-      <div v-if="brokenError" class="rounded-card border border-[color:var(--danger-40)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] p-4">
-        <p class="text-ds-sm font-semibold text-ink flex items-center gap-2">
-          <AlertTriangle class="w-4 h-4 text-danger" />巡检失败
-        </p>
-        <p class="text-ds-xs text-ink-2 mt-1 break-words">{{ brokenError }}</p>
-        <button
-          class="mt-3 px-3 py-1.5 rounded-ctl text-ds-xs border border-line bg-surface text-ink-2 hover:bg-surface-3"
-          @click="loadBroken"
-        >重试</button>
-      </div>
-
-      <!-- 扫描中 -->
-      <div v-else-if="brokenScanning" class="rounded-card border border-line bg-surface-2 p-4 text-ds-sm text-ink-3">
-        正在遍历全库双链…
-      </div>
-
-      <!-- 有结果：三列（目标 / 引用次数 / 来源笔记，来源可点进详情） -->
-      <div v-else-if="broken && broken.total > 0" class="rounded-card border border-line bg-surface-2 p-4">
-        <p class="text-ds-sm text-ink mb-2">
-          共 <span class="font-semibold text-danger">{{ broken.total }}</span> 个目标指向不存在的笔记
-        </p>
-        <table class="w-full text-ds-sm border-collapse">
-          <thead>
-            <tr class="text-left text-ds-xs text-ink-3">
-              <th class="py-1.5 pr-3 font-medium">目标</th>
-              <th class="py-1.5 pr-3 font-medium w-14">引用</th>
-              <th class="py-1.5 font-medium">来源笔记</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="it in broken.items" :key="it.target" class="border-t border-line hover:bg-surface-3 align-top">
-              <td class="py-2 pr-3 font-mono text-ds-xs text-ink break-all">{{ it.target }}</td>
-              <td class="py-2 pr-3 text-ink-2">{{ it.count }}</td>
-              <td class="py-2">
-                <NuxtLink
-                  v-for="s in it.sources"
-                  :key="s.slug"
-                  :to="`/notes/${s.slug.split('/').map(encodeURIComponent).join('/')}`"
-                  class="inline-block mr-2 mb-0.5 text-ds-xs text-accent-text hover:underline"
-                >{{ s.title || s.slug }}</NuxtLink>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- 无结果：扫过、且 total 为 0（未扫过走上面的提示行，不会落到这里） -->
-      <div v-else-if="broken?.scannedAt" class="rounded-card border border-line bg-surface-2 p-4 text-ds-sm text-ink-2 flex items-center gap-2">
-        <ShieldCheck class="w-4 h-4 text-accent-text" />没有断链 —— 所有双链都指向存在的笔记。
-      </div>
-    </section>
+    <!-- 统一断链巡检与修复模块（含批量预演与行内修复） -->
+    <AdminBrokenLinksSection v-if="canManage" />
 
     <!-- 库备份与 AI 全库审计：只给**初始管理员**（role=root 且 isBuiltin）。
          与下面「AI 增强设置」不同 —— 那两个能力会改整库文件，admin 不给。
@@ -1061,6 +874,20 @@ useHead({ title: '管理后台 · 拾光' })
       <BackupPanel />
       <AuditPanel />
     </template>
+
+    <!-- 知识运维：体检 / 缺口 / 词表 / 陈旧 / 语义检索 / 运维动作。
+         数据全来自只读端点，「标记已复核」「别名登记」也不碰 vault 文件，
+         所以对 admin 开放；真正的批量改写仍在上面断链区间里（那里有 dryRun 确认）。 -->
+    <section v-if="canManage" class="mb-6 rounded-card border border-line bg-surface p-5">
+      <h2 class="text-ds-lg font-semibold text-ink mb-1 flex items-center gap-2">
+        <GardenMark class="w-4 h-4 text-accent" />
+        知识运维
+      </h2>
+      <p class="text-ds-sm text-ink-3 mb-4">
+        知识库的体检台：断链趋势、孤儿与死胡同、知识缺口、标签词表与别名、陈旧笔记、语义检索，都收在这一块里。
+      </p>
+      <KnowledgeOpsPanel />
+    </section>
 
     <!-- AI 增强设置：开关与密钥都在这里配，不用改 .env、也不用重启 -->
     <section v-if="canManage" class="mb-6 rounded-card border border-line bg-surface p-5">
@@ -1196,7 +1023,7 @@ useHead({ title: '管理后台 · 拾光' })
       <div
         v-if="aiTest"
         class="mt-3 rounded-card border p-3"
-        :class="aiTest.ok ? 'border-evergreen/40 bg-[color-mix(in_srgb,var(--evergreen)_8%,transparent)]' : 'border-[color:var(--danger-40)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)]'"
+        :class="aiTest.ok ? 'border-[color:var(--evergreen-40)] bg-[color-mix(in_srgb,var(--evergreen)_8%,transparent)]' : 'border-[color:var(--danger-40)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)]'"
       >
         <p class="text-ds-sm flex items-start gap-1.5" :class="aiTest.ok ? 'text-evergreen' : 'text-danger'">
           <Check v-if="aiTest.ok" class="w-4 h-4 shrink-0 mt-0.5" />
@@ -1209,8 +1036,8 @@ useHead({ title: '管理后台 · 拾光' })
 
     <!-- 审核面板挂在 default 布局根部（全局浮层），这里不再挂一份 —— 面板状态在 useSuggestionReview -->
 
-    <!-- user 形态：无权限页 + 两个出口（spec 8.3 / 8.5） -->
-    <DeniedState v-else />
+    <!-- user 形态：显式条件，不再脆弱依赖紧邻 v-if -->
+    <DeniedState v-if="!canManage" />
 
     <!-- 笔记多选器：指定哪些笔记做判定（生成完成后自动打开审核面板并只看这几篇）。
          ⚠️ 必须放在 v-if/v-else 链**之外**：插在 `v-if="canManage"` 的 </template> 与

@@ -15,14 +15,10 @@ export default defineNuxtConfig({
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
       ],
       link: [
-        // 文件名带 garden 后缀是**为了绕开 CDN 缓存**：阿里云 CDN 会过滤查询串，
-        // 旧的 /favicon.svg（绿底圆角方块）以 immutable + max-age=1y 缓存过，改内容也不会回源，
-        // 只有换路径才会被当成新对象回源取新文件。换成透明底 SVG 时一并改名。
+        // 文件名带 garden 后缀是为了绕开 CDN 强缓存；已移除阻塞国内首屏的 Google Fonts 外链，
+        // 统一使用零延迟系统字体栈（见 tailwind.config.js / main.css）。
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon-garden.svg' },
         { rel: 'shortcut icon', href: '/favicon-garden.ico' },
-        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-        { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap' },
       ],
       script: [
         {
@@ -42,11 +38,26 @@ export default defineNuxtConfig({
   //   · main.css / skin-aurora.css 的 :root 与 .dark 令牌
   //   · app-v2.css 里 `html[data-app="v2"] .minimal-header::before` 的 blur(16px)
   // 它只写 html[data-skin="<8 个新 id>"]，不触碰 dawn / aurora。
-  css: ['~/assets/css/main.css', 'katex/dist/katex.min.css', '~/assets/css/skin-aurora.css', '~/assets/css/app-v2.css', '~/assets/css/skins.css'],
+  // KaTeX CSS 改为由 useKatexStyles 在笔记含数学公式时按需动态加载，避免全站非数学页背负字体与样式体积。
+  css: ['~/assets/css/main.css', '~/assets/css/skin-aurora.css', '~/assets/css/app-v2.css', '~/assets/css/skins.css'],
   postcss: {
     plugins: {
       tailwindcss: {},
       autoprefixer: {},
     },
+  },
+  // 长任务承载：断链巡检与向量回填都可能跑几十秒，放在 HTTP 请求里会撞超时，
+  // 所以落成 Nitro task —— 既能被 `npx nuxi task run <name>` 手动触发，
+  // 也能被下面的 cron 定时触发（服务器上由 Nitro 内置调度器执行，不需要额外 crontab）。
+  nitro: {
+    experimental: { tasks: true },
+    scheduledTasks: {
+      // 每 6 小时巡检一次断链（只写 data/health/，不动 vault 文件）
+      '0 */6 * * *': ['health:scan'],
+      // 每天 03:10 增量补向量索引（只处理新增/改过/从没建过的笔记）
+      '10 3 * * *': ['embed:backfill'],
+      // 每天 04:20 应用内 .gmz 备份（vault + db 逻辑快照），并按保留份数清理老备份
+      '20 4 * * *': ['ops:backup']
+    }
   },
 })

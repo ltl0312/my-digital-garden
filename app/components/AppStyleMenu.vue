@@ -16,6 +16,7 @@ const { baseStyleMeta, baseStyle, setAppStyle } = useAppVersion()
 
 const open = ref(false)
 const trigger = ref<HTMLButtonElement | null>(null)
+const listEl = ref<HTMLElement | null>(null)
 const currentLabel = computed(() => baseStyleMeta.find(item => item.id === baseStyle.value)?.label ?? '经典')
 
 const close = () => { open.value = false }
@@ -30,12 +31,29 @@ const onDocPointer = (e: MouseEvent) => {
   if (!(e.target as HTMLElement | null)?.closest('[data-style-menu]')) close()
 }
 const onDocKeydown = (e: KeyboardEvent) => {
-  if (e.key !== 'Escape' || !open.value) return
-  // 各骨架（工作台）在 window 上还挂着自己的 Esc 处理，这里先截住，避免一次 Esc 关两层
-  e.stopPropagation()
-  close()
-  trigger.value?.focus()
+  if (!open.value) return
+  if (e.key === 'Escape') {
+    e.stopPropagation()
+    close()
+    trigger.value?.focus()
+    return
+  }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const items = Array.from(listEl.value?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? [])
+    if (!items.length) return
+    e.preventDefault()
+    const i = items.indexOf(document.activeElement as HTMLButtonElement)
+    const step = e.key === 'ArrowDown' ? 1 : -1
+    items[i < 0 ? 0 : (i + step + items.length) % items.length]?.focus()
+  }
 }
+
+watch(open, async (v) => {
+  if (!v) return
+  await nextTick()
+  listEl.value?.querySelector<HTMLButtonElement>('[role="option"][aria-selected="true"]')?.focus()
+    || listEl.value?.querySelector<HTMLButtonElement>('[role="option"]')?.focus()
+})
 
 onMounted(() => {
   document.addEventListener('click', onDocPointer)
@@ -67,6 +85,7 @@ onBeforeUnmount(() => {
 
     <div
       v-if="open"
+      ref="listEl"
       class="app-style-pop absolute right-0 mt-2 w-52 rounded-card bg-surface border border-line shadow-ds3 p-1 z-50"
       role="listbox"
       aria-label="界面模式"

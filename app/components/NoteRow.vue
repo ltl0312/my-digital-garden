@@ -76,8 +76,7 @@ const snippetHtml = computed(() =>
 </script>
 
 <template>
-  <NuxtLink
-    :to="`/notes/${note.slug.split('/').map(encodeURIComponent).join('/')}`"
+  <article
     class="group relative block pl-4 py-3.5 rounded-card border border-transparent bg-surface hover:border-line hover:shadow-ds1 transition-all duration-base ease-dawn"
     :class="[actions ? LONG_PRESS_CLASS : '', actions ? 'pr-12' : 'pr-3']"
     data-testid="note-row"
@@ -95,64 +94,54 @@ const snippetHtml = computed(() =>
       aria-hidden="true"
     ></span>
 
-    <!-- 徽章行 -->
-    <div class="flex items-center flex-wrap gap-x-2 gap-y-1 mb-1.5">
-      <StatusBadge :maturity="note.maturity" />
-      <DomainChip v-if="meta.domain" :name="meta.domain" size="sm" />
-      <DomainChip v-else-if="dirLabel" :name="dirLabel" :dir="dirSlug" size="sm" />
-      <span v-if="note.readingTime" class="text-ds-xs text-ink-3">{{ note.readingTime }} 分钟</span>
-      <span class="text-ds-xs text-ink-3">{{ when }}</span>
-    </div>
-
-    <!-- 标题 -->
-    <h3 class="text-ds-lg font-semibold text-ink leading-title mb-1 group-hover:text-accent-text transition-colors duration-micro">
-      {{ note.title }}
+    <!-- 标题（使用 stretched-link 铺满卡片点击区，避免 <a> 内嵌套 <button> 违反 HTML5 / WCAG） -->
+    <h3 class="text-ds-lg font-semibold text-ink leading-title mb-1.5">
+      <NuxtLink
+        :to="`/notes/${note.slug.split('/').map(encodeURIComponent).join('/')}`"
+        class="group-hover:text-accent-text transition-colors duration-micro after:absolute after:inset-0 after:content-['']"
+      >{{ note.title }}</NuxtLink>
     </h3>
 
-    <!-- 路径（等宽，真实数据） -->
-    <p v-if="!compact && meta.dirPath" class="font-mono text-ds-xs text-ink-3 truncate mb-1.5">
-      {{ meta.dirPath }}
-    </p>
-
-    <!-- 搜索命中：snippet 是后端按命中位置截取的上下文（≤120 字），比 summary 更能回答
-         「这条为什么被搜到」。有 snippet 时优先显示它；渲染走 highlightHtml（先转义再包 <mark>），
-         绝不把服务端字符串直接 v-html 进来。
-         摘要：仅在真正有摘要时显示。此前 summary 为空会 fallback 到路径，
-         与上方「路径」行重复成两条一模一样的文字（用户反馈的「重复显示」之一） -->
+    <!-- 摘要或搜索命中片段 -->
     <p
       v-if="!compact && note.snippet"
-      class="text-ds-sm text-ink-2 leading-summary line-clamp-2"
+      class="text-ds-sm text-ink-2 leading-summary line-clamp-2 mb-2"
       data-testid="note-row-snippet"
       v-html="snippetHtml"
     ></p>
-    <p v-else-if="!compact && note.summary" class="text-ds-sm text-ink-2 leading-summary line-clamp-2">
+    <p v-else-if="!compact && note.summary" class="text-ds-sm text-ink-2 leading-summary line-clamp-2 mb-2">
       {{ note.summary }}
     </p>
 
-    <!-- 标签 -->
-    <div v-if="tagList.length" class="flex flex-wrap items-center gap-1.5 mt-2">
-      <TagPill v-for="t in shown" :key="t" :name="t" />
-      <span v-if="rest" class="text-ds-xs text-ink-3 font-mono">+{{ rest }}</span>
+    <!-- 精简元信息行（非 SEEDLING 才高饱和展示成熟度徽章，减少全库重复视觉噪点） -->
+    <div class="relative z-10 flex items-center flex-wrap gap-x-2 gap-y-1">
+      <StatusBadge v-if="note.maturity && note.maturity !== 'SEEDLING'" :maturity="note.maturity" />
+      <DomainChip v-if="meta.domain" :name="meta.domain" size="sm" />
+      <DomainChip v-else-if="dirLabel" :name="dirLabel" :dir="dirSlug" size="sm" />
+      <span v-if="!compact && meta.dirPath" class="font-mono text-ds-xs text-ink-3 truncate max-w-[220px]">{{ meta.dirPath }}</span>
+      <span v-if="note.readingTime" class="text-ds-xs text-ink-3">{{ note.readingTime }} 分钟</span>
+      <span class="text-ds-xs text-ink-3">{{ when }}</span>
+      <template v-if="tagList.length">
+        <TagPill v-for="t in shown" :key="t" :name="t" />
+        <span v-if="rest" class="text-ds-xs text-ink-3 font-mono">+{{ rest }}</span>
+      </template>
     </div>
 
-    <!-- 悬停箭头；启用行内操作时右移，给常驻「⋯」让位（紧凑行只有 76px 高，两者会叠在一起） -->
+    <!-- 悬停箭头 -->
     <ArrowRight
-      class="w-4 h-4 absolute top-1/2 -translate-y-1/2 text-ink-3 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all duration-base"
+      class="w-4 h-4 absolute top-1/2 -translate-y-1/2 text-ink-3 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all duration-base pointer-events-none"
       :class="actions ? 'right-12' : 'right-3'"
       aria-hidden="true"
     />
 
-    <!-- 行内常驻「⋯」：触屏用户看不到「长按」这种隐形手势，桌面用户也不想按住 500ms。
-         视觉 28×28（内层 span），点击热区 44×44（外层 p-2，8+28+8）—— 热区撑到 44 才够手指点。
-         stopPropagation × 3：不拦则 pointerdown 会冒泡到整行的长按探测器、click 会顺带打开笔记。
-         动作与长按同源（都 emit longpress），不是第二套操作菜单。 -->
+    <!-- 行内常驻「⋯」：与标题链接同级 z-10，消除 <a> 嵌套 <button> -->
     <button
       v-if="actions"
       type="button"
-      class="group/more absolute right-0.5 top-0.5 p-2 rounded-ctl text-ink-3 transition-colors duration-micro"
+      class="tap-44 group/more relative z-10 !absolute right-0.5 top-0.5 p-2 rounded-ctl text-ink-3 transition-colors duration-micro"
       :aria-label="`更多操作：${note.title}`"
       data-testid="note-row-more"
-      @click.stop.prevent="emit('longpress', note)"
+      @click.stop="emit('longpress', note)"
       @pointerdown.stop
       @pointerup.stop
       @pointermove.stop
@@ -162,5 +151,5 @@ const snippetHtml = computed(() =>
         <MoreHorizontal class="w-4 h-4" />
       </span>
     </button>
-  </NuxtLink>
+  </article>
 </template>

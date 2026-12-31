@@ -8,7 +8,7 @@ export default {
     extend: {
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', 'Inter', '"PingFang SC"', '"Microsoft YaHei"', 'system-ui', 'sans-serif'],
-        serif: ['"Newsreader"', 'Georgia', 'serif'],
+        serif: ['"Newsreader"', 'Georgia', '"Songti SC"', '"Noto Serif SC"', '"SimSun"', 'serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       colors: {
@@ -25,6 +25,8 @@ export default {
         'ink-2': 'var(--ink-2)',
         'ink-3': 'var(--ink-3)',
         accent: 'var(--accent)',
+        'accent-text': 'var(--accent-text)',
+        'accent-soft': 'var(--accent-soft)',
         seedling: 'var(--seedling)',
         growing: 'var(--growing)',
         evergreen: 'var(--evergreen)',

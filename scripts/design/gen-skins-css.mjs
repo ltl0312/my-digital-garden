@@ -46,6 +46,11 @@ const GLASS = {
 
 const stripNote = (s) => String(s ?? '').split('（')[0].trim()
 const alpha = (color, a) => `color-mix(in srgb, ${color} ${Math.round(a * 100)}%, transparent)`
+/** 合并多段 box-shadow，自动过滤 none，避免浏览器因 `none, 0 ...` 整条丢弃 */
+const composeBoxShadow = (...parts) => {
+  const valid = parts.map((p) => String(p ?? '').trim()).filter((p) => p && p !== 'none')
+  return valid.length ? valid.join(', ') : 'none'
+}
 
 /** bg.layers → 一条 background 值 */
 const layersToBg = (bg) => {
@@ -90,8 +95,12 @@ const tokens = (theme, mode) => {
   lines.push(`  --card-radius: ${card.radius || 'var(--r-16)'};`)
   lines.push(`  --card-blur: ${card.blur || 0}px;`)
   lines.push(`  --card-sat: ${card.saturate || 1};`)
-  lines.push(`  --card-inner: ${card.inner_highlight && card.inner_highlight !== 'none' ? card.inner_highlight : 'none'};`)
-  lines.push(`  --card-shadow: ${shadow && shadow !== 'none' ? shadow : 'none'};`)
+  const cardInner = card.inner_highlight && card.inner_highlight !== 'none' ? card.inner_highlight : 'none'
+  const cardShadow = shadow && shadow !== 'none' ? shadow : 'none'
+  lines.push(`  --card-inner: ${cardInner};`)
+  lines.push(`  --card-shadow: ${cardShadow};`)
+  lines.push(`  --card-box-shadow: ${composeBoxShadow(cardInner, cardShadow)};`)
+  lines.push(`  --card-hover-shadow: ${composeBoxShadow(cardInner, v.tokens['--shadow-2'] || 'var(--shadow-2)')};`)
 
   // 顶栏 / 图标栏玻璃
   lines.push(`  --glass: ${extra.barBg || (card.blur ? card.bg : `color-mix(in srgb, var(--surface) 88%, transparent)`)};`)
@@ -101,8 +110,8 @@ const tokens = (theme, mode) => {
   // 阅读面板底色（列表行 hover / 引用块一类需要「比卡片浅一档」的地方）
   lines.push(`  --read-bg: ${extra.readBg || 'var(--surface-2)'};`)
   lines.push(`  --surface-glass: ${card.bg || 'var(--surface)'};`)
-  // growing 语义色作文字时压自己的 10% 浅底只有 4.2~4.3:1，单独给一档更深/更亮的文字色
-  lines.push(`  --growing-ink: ${mode === 'dark' ? v.tokens['--evergreen'] : `color-mix(in srgb, ${v.tokens['--growing']} 82%, #000)`};`)
+  // growing 语义色作文字时压自己的 10% 浅底对比度偏紧，亮色往深压、暗色往亮提（禁止错用 --evergreen）
+  lines.push(`  --growing-ink: ${mode === 'dark' ? `color-mix(in srgb, ${v.tokens['--growing']} 82%, #FFFFFF)` : `color-mix(in srgb, ${v.tokens['--growing']} 82%, #000000)`};`)
 
   if (extra.cardTop) lines.push(`  --card-top: ${extra.cardTop};`)
   else lines.push(`  --card-top: none;`)
@@ -160,6 +169,17 @@ ${sel} .h1-grad {
 
 const IS = `:is(${IDS.map((id) => `html[data-skin="${id}"]`).join(', ')})`
 const IS_DARK = `:is(${IDS.map((id) => `html.dark[data-skin="${id}"]`).join(', ')})`
+/** 仅包含实际定义了噪点或纸纹的主题，避免 plain 等纯色皮肤强行常驻全屏 SVG feTurbulence */
+const NOISE_IDS = spec.themes
+  .filter((t) => ['light', 'dark'].some((m) => (t.modes[m]?.bg?.noise || 0) > 0 || (t.modes[m]?.bg?.fiber && t.modes[m]?.bg?.fiber !== 'none')))
+  .map((t) => t.id)
+const IS_NOISE = NOISE_IDS.length ? `:is(${NOISE_IDS.map((id) => `html[data-skin="${id}"]`).join(', ')})` : ''
+const IS_NOISE_DARK = NOISE_IDS.length ? `:is(${NOISE_IDS.map((id) => `html.dark[data-skin="${id}"]`).join(', ')})` : ''
+/** 仅包含卡片真正需要毛玻璃的主题（blur > 0），避免对 blur(0px) 元素无谓创建 GPU 合成层 */
+const GLASS_CARD_IDS = spec.themes
+  .filter((t) => ['light', 'dark'].some((m) => (t.modes[m]?.card?.blur || 0) > 0))
+  .map((t) => t.id)
+const IS_GLASS_CARD = GLASS_CARD_IDS.length ? `:is(${GLASS_CARD_IDS.map((id) => `html[data-skin="${id}"]`).join(', ')})` : ''
 
 const css = `/* =============================================================================
    skins.css —— 8 套新主题的令牌层与行为层（自动生成，勿手改）
@@ -197,21 +217,21 @@ ${IS} .skin-ambient {
   opacity: 0.9;
 }
 
-/* 纸纹 / 噪点：叠在环境光之上、内容之下。噪点用 SVG feTurbulence 现算，不引外部图 */
-${IS} .skin-ambient::before {
+/* 纸纹 / 噪点：仅对确实启用了噪点/纸纹的主题输出，避免 plain 等极简主题背负全屏 feTurbulence 开销 */
+${IS_NOISE ? `${IS_NOISE} .skin-ambient::before {
   content: '';
   position: absolute;
   inset: 0;
   background-image: var(--ambient-fiber), ${NOISE};
   background-size: auto, 120px 120px;
-  opacity: max(var(--ambient-noise), 0.015);
+  opacity: var(--ambient-noise);
   mix-blend-mode: multiply;
 }
 
-${IS_DARK} .skin-ambient::before {
+${IS_NOISE_DARK} .skin-ambient::before {
   mix-blend-mode: screen;
-  opacity: max(var(--ambient-noise), 0.02);
-}
+  opacity: var(--ambient-noise);
+}` : ''}
 
 /* 点阵 / 网格：碳纤维与夜航的「技术感」来源，用 mask 让边缘淡出，避免硬边 */
 ${IS} .skin-ambient::after {
@@ -254,15 +274,25 @@ ${IS} .minimal-rail {
   border-right-color: var(--glass-border);
 }
 
-/* ============================ 4. 卡片层 ============================ */
+/* ============================ 4. 卡片层 ============================
+   不在通用 .rounded-card 上施加 backdrop-filter（列表每行都是 .rounded-card，滚动时会堆叠几十层模糊合成层）。
+   仅显式标记 .skin-glass-panel 的仪表盘/容器卡片在毛玻璃主题下开启 backdrop-filter，且带 @supports 降级。 */
 ${IS} .rounded-card {
   background: var(--card-bg);
   border: var(--card-border);
   border-radius: var(--card-radius);
-  box-shadow: var(--card-inner), var(--card-shadow);
+  box-shadow: var(--card-box-shadow);
+}
+
+${IS_GLASS_CARD ? `${IS_GLASS_CARD} .skin-glass-panel {
   -webkit-backdrop-filter: blur(var(--card-blur)) saturate(var(--card-sat));
   backdrop-filter: blur(var(--card-blur)) saturate(var(--card-sat));
 }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  ${IS_GLASS_CARD} .skin-glass-panel {
+    background: var(--surface);
+  }
+}` : ''}
 
 /* 浮层必须不透明：下拉 / 菜单 / 弹窗底下的内容是正文，半透明会两段文字叠一起 */
 ${IS} .rounded-card:is(.fixed, .absolute),
@@ -295,7 +325,7 @@ ${IS} a.rounded-card {
 ${IS} a.rounded-card:hover {
   transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
-  box-shadow: var(--card-inner), var(--shadow-2);
+  box-shadow: var(--card-hover-shadow);
 }
 
 /* ============================ 5. 交互 ============================ */
@@ -311,7 +341,7 @@ ${IS} button:not(:disabled):active {
 
 ${IS} input:focus,
 ${IS} textarea:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: color-mix(in srgb, var(--accent) 65%, transparent);
   box-shadow: 0 0 0 4px var(--accent-soft);
 }

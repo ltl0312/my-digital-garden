@@ -222,6 +222,11 @@ const startImport = async () => {
 }
 
 const close = () => { open.value = false }
+const importCard = ref<HTMLElement | null>(null)
+const importTitleId = useId()
+const safeClose = () => { if (!running.value) close() }
+useFocusTrap(importCard, open, { onEscape: safeClose })
+
 const statusMeta = {
   ok: { label: '可导入', cls: 'text-accent-text bg-[var(--accent-10)] border-[color:var(--accent-30)]' },
   bad: { label: '超限', cls: 'text-danger bg-[var(--danger-10)] border-[color:var(--danger-30)]' },
@@ -231,19 +236,25 @@ const statusMeta = {
 
 <template>
   <Teleport to="body">
-    <div v-if="open" class="fixed inset-0 z-[1200] flex items-end sm:items-center justify-center bg-[color-mix(in_srgb,var(--ink)_38%,transparent)] sm:p-8">
-      <div class="relative w-full max-w-3xl h-full sm:h-auto flex flex-col max-h-[100dvh] sm:max-h-[86vh] border-t sm:border border-line bg-surface shadow-ds3 rounded-t-[24px] sm:rounded-t-[var(--r-20)] sm:rounded-b-[var(--r-20)]" data-dialog-card>
-        <!-- grabber：手机端底部弹层的拖拽暗示（交付物第 13 屏） -->
+    <div v-if="open" class="fixed inset-0 z-[1200] flex items-end sm:items-center justify-center bg-[color-mix(in_srgb,var(--ink)_38%,transparent)] sm:p-8" @click.self="safeClose">
+      <div
+        ref="importCard"
+        role="dialog"
+        aria-modal="true"
+        :aria-labelledby="importTitleId"
+        tabindex="-1"
+        class="relative w-full max-w-3xl h-full sm:h-auto flex flex-col max-h-[100dvh] sm:max-h-[86vh] border-t sm:border border-line bg-surface shadow-ds3 outline-none rounded-t-[24px] sm:rounded-t-[var(--r-20)] sm:rounded-b-[var(--r-20)]"
+        data-dialog-card
+      >
         <div class="sm:hidden pt-3 pb-1 flex justify-center shrink-0">
           <span class="w-10 h-1 rounded-full bg-[var(--line)]" aria-hidden="true"></span>
         </div>
-        <!-- 头部：关闭键绝对定位钉在右上角（spec 5.8 ② .modal-x），与标题长度/行数无关 -->
         <div class="flex flex-wrap items-center gap-2 px-5 sm:px-6 py-3 sm:py-4 pr-14 border-b border-line shrink-0">
           <Upload class="w-4 h-4 text-accent-text" />
-          <h2 class="text-ds-lg font-semibold text-ink">导入笔记</h2>
+          <h2 :id="importTitleId" class="text-ds-lg font-semibold text-ink">导入笔记</h2>
           <span class="text-ds-xs text-ink-3">单文件 ≤ {{ fmtLimit(MAX_FILE_BYTES) }} · 单批总量 ≤ {{ fmtLimit(MAX_TOTAL_BYTES) }}</span>
         </div>
-        <button class="modal-x" type="button" title="关闭" aria-label="关闭导入对话框" @click="close">
+        <button class="modal-x tap-44" type="button" title="关闭" aria-label="关闭导入对话框" :disabled="running" @click="safeClose">
           <X class="w-4 h-4" />
         </button>
 

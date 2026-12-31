@@ -89,8 +89,11 @@ useHead({ title: '访问验证 · 拾光' })
     <!-- 右栏：表单 -->
     <section class="w-full">
       <div class="rounded-overlay border border-line bg-surface p-7 sm:p-8 shadow-ds2">
-        <!-- 窄屏时左栏隐藏，此处补一个轻量品牌行 -->
+        <!-- 窄屏时左栏隐藏，此处补可见 h1 确保所有视口都有唯一页面主标题 -->
         <p class="lg:hidden font-serif italic text-ds-sm text-accent-text mb-1.5">Non-linear Knowledge Sanctuary</p>
+        <h1 class="lg:hidden text-ds-2xl font-extrabold tracking-tight text-ink mb-1 inline-flex items-center gap-2">
+          <GardenMark :size="26" class="text-accent" />拾光
+        </h1>
         <h2 class="text-ds-xl font-bold tracking-tight text-ink mb-1.5">进入花园</h2>
         <p class="text-ds-sm text-ink-3 mb-6">请输入访问密钥，密钥由管理员发放</p>
 
@@ -110,7 +113,7 @@ useHead({ title: '访问验证 · 拾光' })
             />
             <button
               type="button"
-              class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-ctl flex items-center justify-center text-ink-3 hover:text-ink hover:bg-surface-3 transition-colors duration-micro"
+              class="tap-44 absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-ctl flex items-center justify-center text-ink-3 hover:text-ink hover:bg-surface-3 transition-colors duration-micro"
               :title="showKey ? '隐藏密钥' : '显示密钥'"
               :aria-label="showKey ? '隐藏密钥' : '显示密钥'"
               @click="showKey = !showKey"

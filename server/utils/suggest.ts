@@ -20,6 +20,8 @@ import matter from 'gray-matter'
 import { prisma } from './db'
 import { resolveVaultPath, writeMarkdownAtomic, VAULT_DIR } from './vault'
 import { invalidateGardenCache } from './cache'
+import { canonicalizeAll } from './tag-alias'
+import { recordAudit } from './audit-log'
 import { computeMaturityForNote } from './maturity-sync'
 import { llmSuggest, llmStatus } from './llm'
 import { pruneOrphanTags } from './tags-gc'
@@ -327,7 +329,9 @@ function asStringArray(v: unknown): string[] {
 
 /** 列出建议（默认只看 pending；history=true 时连已审的一起给，用于审计） */
 export async function listSuggestions(opts: { status?: string; history?: boolean; limit?: number } = {}): Promise<SuggestRow[]> {
-  const limit = Math.min(Math.max(1, opts.limit ?? 200), 500)
+  // 默认一次取 1000 条：待审队列常态就是几百条，默认 200 会让「全选通过」只覆盖到前 200 条，
+  // 用户以为清空了其实还剩一堆。上限 10000 只是防内存打爆的保险，不是业务限制。
+  const limit = Math.min(Math.max(1, opts.limit ?? 1000), 10000)
   const rows = await prisma.suggestion.findMany({
     where: opts.history ? {} : { status: opts.status || 'pending' },
     orderBy: [{ confidence: 'asc' }, { createdAt: 'desc' }], // 低置信度排前面：最需要人工看的先看
@@ -482,6 +486,63 @@ async function releaseClaim(suggestionId: string): Promise<void> {
  * 审核通过：写 vault frontmatter（标签）+ 落库（标签与领域），并把建议标记 approved。
  * 全流程逐篇独立，某一篇失败不影响其它篇（审核界面按篇给结果）。
  */
+export interface RestoreInput {
+  slug: string
+  tags: string[]
+  domainLevel1: string | null
+}
+
+/**
+ * 把一篇笔记的标签 + 领域**还原**成给定状态（撤销审核的唯一落盘入口）。
+ *
+ * 与 approveSuggestion 共用同一套口径：vault 是标签的事实源 → 先合并 frontmatter 落盘，
+ * 再在事务里重挂 NoteTag 并写 Note.domainLevel1。区别只有两点：
+ *   · 不碰 Suggestion 状态（撤销后这条建议仍标记为已审，只是内容回到审核前）；
+ *   · 领域允许传空（空 = 回到路径派生，domainSource 回落 auto）。
+ *
+ * 写盘失败先把文件恢复原样再抛错，避免「文件改了、库没改」。
+ */
+export async function restoreNoteTags(
+  input: RestoreInput
+): Promise<{ slug: string; tags: string[]; domainLevel1: string | null; fileWritten: boolean }> {
+  const full = resolveVaultPath(`${input.slug}.md`)
+  const raw = await fs.readFile(full, 'utf-8')
+  const parsed = matter(raw)
+  const fm = { ...(parsed.data || {}) } as Record<string, unknown>
+  const tags = await canonicalizeAll(input.tags)
+  if (tags.length) fm.tags = tags
+  else delete fm.tags
+  const next = Object.keys(fm).length ? matter.stringify(parsed.content, fm) : parsed.content
+
+  if (next !== raw) {
+    try {
+      await writeMarkdownAtomic(full, next)
+    } catch (e) {
+      await fs.writeFile(full, raw, 'utf-8').catch(() => {})
+      throw e
+    }
+  }
+
+  const note = await prisma.note.findUnique({ where: { slug: input.slug }, select: { id: true } })
+  if (!note) throw new Error('库里找不到这篇笔记（文件已还原，但标签没能落库）')
+
+  await prisma.$transaction(async (tx) => {
+    await tx.noteTag.deleteMany({ where: { noteId: note.id } })
+    for (const name of tags) {
+      const tag = await tx.tag.upsert({ where: { name }, update: {}, create: { name } })
+      await tx.noteTag.create({ data: { noteId: note.id, tagId: tag.id } })
+    }
+    await tx.note.update({
+      where: { id: note.id },
+      data: { domainLevel1: input.domainLevel1, domainSource: input.domainLevel1 ? 'manual' : 'auto' }
+    })
+  }, { maxWait: 10000, timeout: 30000 })
+
+  invalidateGardenCache()
+  void pruneOrphanTags()
+  return { slug: input.slug, tags, domainLevel1: input.domainLevel1, fileWritten: next !== raw }
+}
+
 export async function approveSuggestion(decision: ApproveDecision, reviewerKeyId: string): Promise<ApplyOutcome> {
   const row = await prisma.suggestion.findUnique({
     where: { id: decision.suggestionId },
@@ -491,11 +552,17 @@ export async function approveSuggestion(decision: ApproveDecision, reviewerKeyId
   if (row.status !== 'pending') throw new Error('该建议已审核过，请刷新列表')
 
   // ── 归一化审核者的输入（服务端白名单，不信任前端） ──────────────────────
-  const tags = [...new Set(decision.tags.map(t => String(t).trim()).filter(Boolean))]
+  // 同义标签先归并：TagAlias 表是词表收敛的唯一真相源。审核界面里「redis集群」与
+  // 「数据库/Redis 集群」并存时，落盘按 canonical 归一 —— 否则每次审核都在给词表添长尾。
+  const tags = await canonicalizeAll(
+    [...new Set(decision.tags.map(t => String(t).trim()).filter(Boolean))]
+  )
   if (tags.some(t => t.length > 40)) throw new Error('单个标签过长（≤40 字符）')
   if (tags.length > 30) throw new Error('单篇标签过多（≤30 个）')
 
   const current = resolveDomain(row.note.slug, row.note.domainLevel1)
+  /** 审核前的领域（可撤销用：revert.post.ts 从审计记录里读回这一份） */
+  const beforeDomain = row.note.domainLevel1
   // domain 未传 → 用建议原值（keepCurrentDir 时即「不改」）
   const wanted = decision.domain === undefined
     ? (row.keepCurrentDir ? null : row.domain)
@@ -601,6 +668,18 @@ export async function approveSuggestion(decision: ApproveDecision, reviewerKeyId
     await releaseClaim(row.id)
     throw e
   }
+
+  // ── 审计：审核前后的快照。这是 revert.post.ts 能撤销的唯一依据（不猜、不回读 DB）──
+  await recordAudit({
+    slug: row.note.slug,
+    action: 'review',
+    actor: reviewerKeyId,
+    detail: {
+      suggestionId: row.id,
+      before: { tags: beforeTags, domain: beforeDomain },
+      after: { tags, domain: domainLevel1 }
+    }
+  })
 
   // ── ③ 成熟度：标签是 maturity 判定的一项输入（MOC 判定/关联维度），
   //        标签变了就必须重判，否则会出现「标签已改、成熟度还是旧的」。

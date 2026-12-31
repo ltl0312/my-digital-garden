@@ -281,7 +281,7 @@ const tagsOf = (row: NoteRow) =>
               <span class="text-ds-sm text-ink font-medium truncate">{{ row.title }}</span>
               <span
                 v-if="row.hasPending"
-                class="shrink-0 px-1.5 py-0.5 rounded-pill text-ds-xs border border-growing/40 text-growing"
+                class="shrink-0 px-1.5 py-0.5 rounded-pill text-ds-xs border border-[color:var(--growing-40)] text-growing"
               >已有待审</span>
               <span
                 v-if="row.domainFrom === 'manual'"

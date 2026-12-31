@@ -1,4 +1,5 @@
 import type { ComputedRef, Ref } from 'vue'
+import { isSaveSynced, mergeSavedNote } from '~/utils/editorSync'
 
 /**
  * 笔记详情页的**编辑状态机**：正文渲染之外的一切「写」行为都收在这里。
@@ -151,32 +152,25 @@ export function useNoteEditor(opts: UseNoteEditorOptions) {
       try {
         const fresh = await requestFetch<any>(`/api/notes/${atSlug}`)
         if (!fresh || encodedSlug.value !== atSlug) return
-        if (fresh.content !== (note.value?.content ?? '')) return
         note.value = fresh
         savedAt.value = typeof fresh.updatedAt === 'string' ? fresh.updatedAt : savedAt.value
         saveStatus.value = 'saved'
       } catch { /* 入库慢不代表写失败：保持 queued 文案，不打扰用户 */ }
-    }, 1200)
+    }, 800)
   }
 
-  /** 写入成功后的本地收敛：细节交给服务端返回的 version/updatedAt，不再靠轮询猜 */
+  /** 写入成功后的本地收敛：仅当服务端带回最新 htmlContent 且 indexed!=false 才算已同步 */
   const applySaved = (res: any) => {
-    const at = typeof res?.updatedAt === 'string' ? res.updatedAt : new Date().toISOString()
-    // 服务端回了 version 或 updatedAt（或显式 synced）才算「已入库」；只回 {ok:true} 说明
-    // 文件写完了、watcher 还没跟上 —— 那是 queued，不是失败
-    const synced = !!res && (res.version !== undefined || res.updatedAt !== undefined || res.synced === true)
-    note.value = {
-      ...note.value,
-      content: draft.value,
-      updatedAt: at,
-      ...(res?.version !== undefined ? { version: res.version } : {})
-    }
+    const nowIso = new Date().toISOString()
+    const at = typeof res?.updatedAt === 'string' ? res.updatedAt : nowIso
+    const synced = isSaveSynced(res)
+    note.value = mergeSavedNote(note.value, draft.value, res, nowIso)
     savedAt.value = at
     draftStore.clear(slug.value)
     draftRestored.value = false
     editing.value = false
     saveStatus.value = synced ? 'saved' : 'queued'
-    toast.success(synced ? '已保存' : '已写入 vault，等待入库')
+    toast.success(synced ? '已保存' : '已写入 vault，正在刷新视图')
     if (!synced) settleQueued()
   }
 
@@ -228,14 +222,14 @@ export function useNoteEditor(opts: UseNoteEditorOptions) {
   // ── 409：覆盖磁盘 / 放弃我的修改 / 取消 ──────────────────────
   const conflictOverwrite = async () => {
     conflictOpen.value = false
+    const prevVersion = note.value?.version
     await saveNote({ forceOverwrite: true })
     if (saveStatus.value !== 'saved' && saveStatus.value !== 'queued') return
-    // 覆盖成功后必须把 baseVersion 重新对齐，否则下一次保存还拿旧版本再撞一次 409
-    if (note.value?.version !== undefined) return
+    // 若强制覆盖后的响应未推进 version（仍等于冲突前旧值或缺失），主动补拉最新磁盘 version
+    if (note.value?.version !== undefined && note.value.version !== prevVersion) return
     try {
       const fresh = await requestFetch<any>(`/api/notes/${encodedSlug.value}`)
       if (fresh && note.value) {
-        // 只取 version：正文以刚写下去的内容为准，不能被滞后的 DB 结果倒灌
         note.value = { ...note.value, version: fresh.version }
       }
     } catch { /* 拿不到就等下次进页面再对齐 */ }

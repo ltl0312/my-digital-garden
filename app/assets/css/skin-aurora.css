@@ -236,7 +236,7 @@ html[data-skin="aurora"] select {
 
 html[data-skin="aurora"] input:focus,
 html[data-skin="aurora"] textarea:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: color-mix(in srgb, var(--accent) 65%, transparent);
   box-shadow: 0 0 0 4px var(--accent-soft);
 }

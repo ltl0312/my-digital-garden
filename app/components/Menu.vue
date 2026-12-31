@@ -28,7 +28,14 @@ const panel = ref<HTMLElement | null>(null)
 // 视口四边收敛：默认右对齐；若会溢出左边则改左对齐
 const flipLeft = ref(false)
 
-const close = () => emit('update:open', false)
+const close = (restoreFocus = false) => {
+  emit('update:open', false)
+  if (restoreFocus) {
+    nextTick(() => {
+      root.value?.querySelector<HTMLElement>('button, [tabindex]')?.focus()
+    })
+  }
+}
 
 const choose = (it: MenuEntry) => {
   if (it.disabled) return
@@ -53,7 +60,7 @@ const onKey = (e: KeyboardEvent) => {
   if (!props.open) return
   if (e.key === 'Escape') {
     e.stopPropagation()
-    close()
+    close(true)
     return
   }
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
@@ -65,15 +72,17 @@ const onKey = (e: KeyboardEvent) => {
   buttons[next]?.focus()
 }
 
+const onScroll = () => close(false)
+
 onMounted(() => {
   document.addEventListener('click', onDocClick)
   document.addEventListener('keydown', onKey)
-  window.addEventListener('scroll', close, true)
+  window.addEventListener('scroll', onScroll, true)
 })
 onScopeDispose(() => {
   document.removeEventListener('click', onDocClick)
   document.removeEventListener('keydown', onKey)
-  window.removeEventListener('scroll', close, true)
+  window.removeEventListener('scroll', onScroll, true)
 })
 
 watch(() => props.open, async (v) => {

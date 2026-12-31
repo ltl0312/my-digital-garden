@@ -61,6 +61,7 @@ const domainOf = (slug: string) => domainOfSlug(slug).domain
 // noteTemplate），实测新建后正文区全空，用户看到的是「一篇什么都没有的笔记」。
 // 判据用去掉 H1 后的实际内容，而不是元素个数：`# 标题` + 空段落同样属于「只有标题」。
 const articleEl = ref<HTMLElement | null>(null)
+useKatexStyles(computed(() => props.note?.htmlContent))
 
 const dedupeLeadingTitle = () => {
   const el = articleEl.value
@@ -179,22 +180,29 @@ watch(() => props.note?.slug, (s) => { void loadNeighbors(String(s || '')) })
         还没有笔记链接到这里 —— 在任意笔记里写 [[{{ note.title }}]] 即可建立双向链接。
       </p>
       <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <NuxtLink
+        <article
           v-for="link in note.incoming"
           :key="link.source.slug"
-          :to="`/notes/${String(link.source.slug).split('/').map(encodeURIComponent).join('/')}`"
-          class="p-3.5 rounded-card border border-line bg-surface hover:border-[color:var(--accent-40)] hover:shadow-ds1 transition-all duration-base group"
+          class="relative p-3.5 rounded-card border border-line bg-surface hover:border-[color:var(--accent-40)] hover:shadow-ds1 transition-all duration-base group"
         >
           <div class="flex items-start justify-between gap-2 mb-1.5">
-            <span class="text-ds-sm font-semibold text-ink group-hover:text-accent-text transition-colors duration-micro leading-snug">
+            <NuxtLink
+              :to="`/notes/${String(link.source.slug).split('/').map(encodeURIComponent).join('/')}`"
+              class="text-ds-sm font-semibold text-ink group-hover:text-accent-text transition-colors duration-micro leading-snug after:absolute after:inset-0 after:content-['']"
+            >
               {{ link.source.title }}
-            </span>
-            <DomainChip v-if="domainOf(link.source.slug)" :name="domainOf(link.source.slug)" size="sm" />
+            </NuxtLink>
+            <DomainChip
+              v-if="domainOf(link.source.slug)"
+              class="relative z-10 shrink-0"
+              :name="domainOf(link.source.slug)"
+              size="sm"
+            />
           </div>
           <p class="text-ds-xs text-ink-2 leading-summary line-clamp-2">
             {{ link.source.summary || domainOfSlug(link.source.slug).dirPath || '（暂无摘要）' }}
           </p>
-        </NuxtLink>
+        </article>
       </div>
     </section>
 

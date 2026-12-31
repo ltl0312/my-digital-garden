@@ -3,6 +3,7 @@ import {
   SKIN_DEFAULT,
   SKIN_KEY,
   SKIN_META,
+  nextSkinId,
   normalizeSkin,
   type SkinId,
 } from '#shared/skins'
@@ -123,11 +124,8 @@ export const useSkin = () => {
     else swapWithViewTransition(next)
   }
 
-  /**
-   * 星形按钮的语义仍是"经典 ↔ 流光"两段互换：10 套皮肤点一下就轮转一圈既不可预期、
-   * 也回不到上一套。要精确选皮肤走切换器的弹层（顺序 = `SKIN_META`）。
-   */
-  const toggleSkin = () => setSkin(skin.value === 'aurora' ? 'dawn' : 'aurora')
+  /** 按 SKIN_IDS 顺序切换下一套皮肤（精确选择由 AppearancePopover / 设置页提供） */
+  const toggleSkin = () => setSkin(nextSkinId(skin.value))
 
   const onStorage = (e: StorageEvent) => {
     // 跨标签同步：另一个标签改了皮肤，这里跟着切（来回写盘不会造成死循环，

@@ -11,6 +11,7 @@ import rehypeStringify from 'rehype-stringify'
 import rehypeShiki from '@shikijs/rehype'
 import { prisma } from './db'
 import { invalidateGardenCache } from './cache'
+import { indexNoteEmbedding } from './embedding'
 import { computeMaturityForNote } from './maturity-sync'
 import { normalizeNoteTitle } from './vault'
 import { sanitizeMarkdown, restoreMathPlaceholders } from './markdown-sanitize'
@@ -379,7 +380,10 @@ export async function processMarkdownFile(filePath: string): Promise<boolean> {
       // 不是同一份类型标识 —— 结构上兼容、名义上不可赋值。运行时参数完全匹配（主题名）。
       // 上游 dedupe unified 之后应移除该断言。
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .use(rehypeShiki as any, { theme: 'nord' })
+      .use(rehypeShiki as any, {
+        themes: { light: 'github-light', dark: 'nord' },
+        defaultColor: false
+      })
       .use(rehypeStringify)
       // 必须先清洗再交给 unified：表格竖线切割与 $ 公式识别都发生在 parse 阶段，
       // 渲染后再修已经来不及（单元格已被切碎、代码跨度已被吞进 math 节点）。
@@ -465,6 +469,29 @@ export async function processMarkdownFile(filePath: string): Promise<boolean> {
 
     // 入库完成：失效 tree/overview 进程内缓存，保证读接口拿到最新数据
     invalidateGardenCache()
+
+    // ── 两个入库后的旁路副作用（都不影响本次入库的成功与否）────────────────
+    // ① 向量索引：入库即刷新这篇的向量，语义搜索/相关推荐立刻能看到新内容。
+    //    增量成本 = 一次 hash + 一次 upsert，不做全库重算。
+    void prisma.note
+      .findUnique({ where: { slug }, select: { id: true } })
+      .then(row => (row ? indexNoteEmbedding({ id: row.id, slug, title, content: rawMarkdown }) : null))
+      .catch((e) => {
+        console.warn(`[garden] 向量索引更新失败（不影响入库）${slug}:`, (e as Error)?.message || e)
+      })
+
+    // ② 复核时间：frontmatter 里写了 `reviewed: 2026-11-25` 就同步到 Note.reviewedAt，
+    //    这是「陈旧度」的判据（没有它就只能退回 updatedAt，改个错别字也会显得「刚复核过」）。
+    const reviewedRaw = (frontmatter as Record<string, unknown>).reviewed
+    if (typeof reviewedRaw === 'string' || reviewedRaw instanceof Date) {
+      const when = reviewedRaw instanceof Date ? reviewedRaw : new Date(reviewedRaw)
+      if (!Number.isNaN(when.getTime())) {
+        void prisma.note
+          .update({ where: { slug }, data: { reviewedAt: when } })
+          .catch(() => {})
+      }
+    }
+
     return true
   } catch (e) {
     // 单篇失败不中断 watcher 事件链，记录日志继续

@@ -186,18 +186,8 @@ const renameTarget = ref<any | null>(null)
 // 重命名前拉取的题名：tree 节点只有 name/slug 没有 title，而「是否弹标题确认」要在提交前
 // 就把新题名讲清楚，所以打开对话框时先取一次当前题名（失败就退回文件名）
 const renameTitle = ref<string>('')
+import { findSiblings, resolveRenamedNoteSlug } from '~/utils/treeOps'
 const renameSiblings = computed(() => findSiblings(props.tree, renameTarget.value?.path || ''))
-function findSiblings(nodes: TreeNode[], path: string, base = ''): TreeNode[] {
-  for (const n of nodes) {
-    const p = base ? `${base}/${n.name}` : n.name
-    if (n.type === 'dir') {
-      if (p === path) return n.children || []
-      const deeper = findSiblings(n.children || [], path, p)
-      if (deeper.length) return deeper
-    }
-  }
-  return []
-}
 
 const openMenu = (
   p: { name: string; path: string; type: 'dir' | 'file'; slug?: string; title?: string; x: number; y: number; children?: any[] },
@@ -288,9 +278,13 @@ const onRenamed = async (result: { newPath: string; isDir: boolean; wasOpen: boo
     toast.warn('这篇笔记正在编辑中：重命名后请从目录重新打开（旧地址已失效）')
     return
   }
-  // 文件夹改名时，用户打开的是它里面的某篇笔记 —— 路径前缀换了、文件名没换
-  const openedName = renameTarget.value?.name || ''
-  const target = result.isDir ? (openedName ? `${result.newPath}/${openedName}` : '') : result.newPath
+  // 文件夹改名时，把当前打开笔记的旧目录前缀替换为新目录路径（保留内部多级相对路径）
+  const target = resolveRenamedNoteSlug({
+    newPath: result.newPath,
+    oldPath: renameTarget.value?.path || '',
+    isDir: result.isDir,
+    currentSlug: props.currentSlug || ''
+  })
   if (!target) return
   const next = `/notes/${target.split('/').map(encodeURIComponent).join('/')}`
   if (decodeURIComponent(route.path) === next) return

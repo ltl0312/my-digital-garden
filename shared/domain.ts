@@ -42,6 +42,32 @@ export const DOMAIN_HUE_DEG: Record<string, number> = {
 export const domainColor = (name: string, l = 46): string =>
   `hsl(${DOMAIN_HUE_DEG[name] ?? DOMAIN_HUE_DEG[DOMAIN_FALLBACK]} 56% ${l}%)`
 
+/**
+ * 目录名 → 领域名：第 ② 条规则的**第二级**（`NN_Knowledge/<领域>` 之外的编号目录）。
+ *
+ * 为什么需要这一级：vault 里 1600 篇笔记挂在 `01-编程语言/`、`03-数据库/` 这类编号目录下，
+ * 路径里没有任何 `NN_Knowledge` 段，旧规则一律返回空 → 全部兜底成「其他」，
+ * 领域只能靠标签余弦去猜，这就是「领域自动分配不准」的结构性根因。
+ *
+ * 只收**明确对应某一种技术域**的目录；`00-索引`、`99-归档` 是组织手段而非领域，故意不映射。
+ */
+export const DOMAIN_BY_DIR: Record<string, string> = {
+  '01-编程语言': '计算机基础',
+  '02-前端': '前端',
+  '09-客户端': '前端',
+  '03-数据库': '数据库',
+  '04-后端': '后端',
+  '05-中间件': '后端',
+  '06-云原生与运维': '运维',
+  '07-架构与设计': '软件工程',
+  '12-工程化与工具链': '软件工程',
+  '08-数据与AI': '跨学科纵深',
+  '13-图形与游戏': '跨学科纵深',
+  '10-网络与协议': '计算机基础',
+  '11-安全': '计算机基础',
+  '14-系统与底层': '计算机基础'
+}
+
 /** 从笔记 slug 解析领域名与所属目录（约定：<知识区>/<领域>/…；不匹配返回空串） */
 export function domainOfSlug(slug: string | undefined): { domain: string; dirPath: string } {
   if (!slug) return { domain: '', dirPath: '' }
@@ -51,6 +77,11 @@ export function domainOfSlug(slug: string | undefined): { domain: string; dirPat
   const dirPath = parts.join(' / ')
   const domain = parts[kbIdx + 1]
   if (kbIdx >= 0 && domain !== undefined) return { domain, dirPath }
+  // 第二级：按目录名映射（顺序无关，只看是否命中 DOMAIN_BY_DIR）
+  for (const p of parts) {
+    const mapped = DOMAIN_BY_DIR[p.trim()]
+    if (mapped) return { domain: mapped, dirPath }
+  }
   return { domain: '', dirPath }
 }
 

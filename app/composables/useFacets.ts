@@ -170,17 +170,13 @@ export const useFacets = () => {
     pending: treePending,
     error: treeError,
     refresh: reloadTree
-  } = useAsyncData('vault-tree', () => requestFetch('/api/vault/tree'), { server: false, lazy: true })
-  // 标签是首屏 payload 里第二大的块（3563 个标签 → identity 204KB），
-  // 而「标签」只是侧栏三个面板之一、首页只用到前 12 个。同样改成客户端取数：
-  // 文档再少 200KB，代价是首帧那一栏先空一下（有骨架兜着）。
+  } = useAsyncData('vault-tree', () => requestFetch<any>('/api/vault/tree' as string), { server: false, lazy: true })
   const {
     data: tags,
     pending: tagsPending,
     refresh: reloadTags
-  } = useAsyncData('sidebar-tags', () => requestFetch('/api/tags'), { server: false, lazy: true })
-  // 首页仪表盘与状态栏共用这一份：一次请求拿到 总量/连接/领域/类型/成熟度
-  const { data: overview, pending: sectionsPending, error: sectionsError } = useAsyncData('overview', () => requestFetch('/api/overview'))
+  } = useAsyncData('sidebar-tags', () => requestFetch<any>('/api/tags' as string), { server: false, lazy: true })
+  const { data: overview, pending: sectionsPending, error: sectionsError } = useAsyncData('overview', () => requestFetch<any>('/api/overview' as string))
 
   const totalNotes = computed(() => countNotes((tree.value as any)?.tree))
   const domains = computed(() => buildDomainFacets((tree.value as any)?.tree, totalNotes.value))

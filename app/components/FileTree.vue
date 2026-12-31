@@ -161,24 +161,54 @@ const toggle = (path: string) => {
   setExpanded(next)
 }
 
-// ── 触屏长按（交付物 §5 ⑤ / 第 09 屏）────────────────────────
-// 与右键菜单**共用同一个 openMenu**，只是传 mode='touch' 让宿主换成底部面板。
-// 节点由行的 `data-tree-path` 反查 —— FileTree 自递归，setup 里无法为每一行预建 handler。
-const nodeByPath = computed(() => {
-  const map = new Map<string, TreeNode>()
-  const walk = (arr: TreeNode[]) => {
+// 仅根实例构建一次整树节点反查表与文件计数缓存，供全部递归子实例复用，避免每层 O(N) 重算
+const inheritedFileCounts = inject<ComputedRef<WeakMap<TreeNode, number>> | null>('shell-tree-counts', null)
+const localFileCounts = computed(() => {
+  if (inheritedFileCounts) return inheritedFileCounts.value
+  const map = new WeakMap<TreeNode, number>()
+  const count = (arr?: TreeNode[]): number => {
+    if (!arr) return 0
+    let sum = 0
     for (const n of arr) {
-      map.set(pathOf(n), n)
-      if (n.type === 'dir') walk(n.children || [])
+      if (n.type === 'file') sum += 1
+      else {
+        const sub = count(n.children)
+        map.set(n, sub)
+        sum += sub
+      }
     }
+    return sum
   }
-  walk(props.nodes)
-  // 判空用 `p?.root`：`promoted` 的 root 取自已开启 noUncheckedIndexedAccess 的数组下标，
-  // 类型是 `TreeNode | undefined`，直接 set 会报 TS2345。
-  const p = promoted.value
-  if (p?.root) map.set(rootPath.value, p.root)
+  count(props.nodes)
   return map
 })
+if (!inheritedFileCounts && props.base === undefined) {
+  provide('shell-tree-counts', localFileCounts)
+}
+
+const inheritedNodeMap = inject<ComputedRef<Map<string, TreeNode>> | null>('shell-tree-nodemap', null)
+const nodeByPath = computed(() => {
+  if (inheritedNodeMap) return inheritedNodeMap.value
+  const map = new Map<string, TreeNode>()
+  const walk = (arr: TreeNode[], prefix: string) => {
+    for (const n of arr) {
+      const p = prefix ? `${prefix}/${n.name}` : n.name
+      map.set(p, n)
+      if (n.type === 'dir') walk(n.children || [], p)
+    }
+  }
+  const p = promoted.value
+  if (p?.root) {
+    map.set(rootPath.value, p.root)
+    walk(p.children, rootPath.value)
+  } else {
+    walk(props.nodes, '')
+  }
+  return map
+})
+if (!inheritedNodeMap && props.base === undefined) {
+  provide('shell-tree-nodemap', nodeByPath)
+}
 
 const longPress = useLongPress((el, e) => {
   if (!openMenu) return
@@ -188,10 +218,7 @@ const longPress = useLongPress((el, e) => {
   openMenu(payloadOf(node, path, e.clientX, e.clientY), 'touch')
 })
 
-const countFiles = (children?: TreeNode[]): number => {
-  if (!children) return 0
-  return children.reduce((acc, c) => acc + (c.type === 'file' ? 1 : countFiles(c.children)), 0)
-}
+const countFiles = (node: TreeNode): number => localFileCounts.value.get(node) ?? 0
 </script>
 
 <template>
@@ -219,7 +246,7 @@ const countFiles = (children?: TreeNode[]): number => {
         <FolderOpen v-if="isExpanded(rootPath)" class="w-3.5 h-3.5 text-accent-text shrink-0" />
         <Folder v-else class="w-3.5 h-3.5 text-ink-3 shrink-0" />
         <span class="flex-1 text-ds-sm font-semibold truncate">{{ promoted.root.name }}</span>
-        <span class="text-xs font-mono text-ink-3 tabular-nums px-1.5 rounded-full bg-surface-3">{{ countFiles(promoted.children) }}</span>
+        <span class="text-xs font-mono text-ink-3 tabular-nums px-1.5 rounded-full bg-surface-3">{{ countFiles(promoted.root) }}</span>
       </div>
     </div>
 
@@ -249,7 +276,7 @@ const countFiles = (children?: TreeNode[]): number => {
             <FolderOpen v-if="isExpanded(pathOf(node))" class="w-3.5 h-3.5 text-accent-text shrink-0" />
             <Folder v-else class="w-3.5 h-3.5 text-ink-3 shrink-0" />
             <span class="flex-1 text-ds-sm truncate">{{ node.name }}</span>
-            <span class="text-xs font-mono text-ink-3 tabular-nums px-1.5 rounded-full bg-surface-3">{{ countFiles(node.children) }}</span>
+            <span class="text-xs font-mono text-ink-3 tabular-nums px-1.5 rounded-full bg-surface-3">{{ countFiles(node) }}</span>
           </div>
 
           <div v-if="isExpanded(pathOf(node))" class="mt-0.5 ml-2.5 pl-2.5 border-l border-line">

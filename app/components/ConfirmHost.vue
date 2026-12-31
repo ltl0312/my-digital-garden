@@ -14,6 +14,7 @@ onBeforeUnmount(() => cancelPending())
     :open="state.open"
     :title="o?.title || '请确认'"
     size="sm"
+    z-class="z-[1300]"
     :closable="false"
     @update:open="(v: boolean) => { if (!v) settle(false) }"
   >

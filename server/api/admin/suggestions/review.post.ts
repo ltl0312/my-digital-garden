@@ -3,6 +3,9 @@ import { requireAdmin } from '../../../utils/auth'
 import { approveSuggestion, rejectSuggestion, pendingCount } from '../../../utils/suggest'
 import { invalidateGardenCache } from '../../../utils/cache'
 
+/** 每批审核条数：批间 setTimeout(0) 让出事件循环，避免大batch拖住整个 Node 进程 */
+const REVIEW_CHUNK = 25
+
 /**
  * POST /api/admin/suggestions/review
  * 审核建议 —— **通过才会真正改动笔记**（写 vault frontmatter + 落库）。仅初始管理员 / 普通管理员。
@@ -32,7 +35,9 @@ export default defineEventHandler(async (event) => {
 
   const rawItems = Array.isArray(body.items) ? body.items : [body]
   if (!rawItems.length) throw createError({ statusCode: 400, message: '没有待审核项' })
-  if (rawItems.length > 200) throw createError({ statusCode: 400, message: '单次最多审核 200 条' })
+  // 单次条数上限已取消：审核界面支持「全选通过」，服务端再拦一刀只会让人被迫分几次点，
+  // 而这里每条都是独立事务（读 .md → 写 frontmatter → 落库），总量并没有原子性需求。
+  // 仍要分块让出事件循环：几千条同步串行会把同进程的其它请求饿死。
 
   const parseDomain = (v: unknown): string | null | undefined => {
     if (v === undefined) return undefined
@@ -55,7 +60,10 @@ export default defineEventHandler(async (event) => {
     error?: string
   }> = []
 
-  for (const raw of rawItems) {
+  for (let idx = 0; idx < rawItems.length; idx++) {
+    // 每 REVIEW_CHUNK 条让出一次事件循环（别的请求、日志、健康检查都能插进来）
+    if (idx > 0 && idx % REVIEW_CHUNK === 0) await new Promise(resolve => setTimeout(resolve, 0))
+    const raw = rawItems[idx]
     const item = (raw || {}) as Record<string, unknown>
     const id = String(item.id || '').trim()
     const action = String(item.action || 'approve').trim()

@@ -64,13 +64,13 @@ const share = (count: number) => (total.value ? Math.round((count / total.value)
 // 类型轴没有天然色相：按名称哈希取色（与分类页标题同色，见 shared/note-types.ts）
 const typeHue = (key: string) => typeHueOf(key)
 
-// 成熟度：色相与 StatusBadge 同源（--seedling / --growing / --evergreen）
-const MATURITY_HUES: Record<string, string> = {
-  SEEDLING: '--seedling',
-  GROWING: '--growing',
-  EVERGREEN: '--evergreen'
+// 成熟度直接消费 CSS 颜色令牌，不能传给 hsl(var(--h) ...)
+const MATURITY_COLORS: Record<string, string> = {
+  SEEDLING: 'var(--seedling)',
+  GROWING: 'var(--growing)',
+  EVERGREEN: 'var(--evergreen)'
 }
-const maturityHue = (key: string) => MATURITY_HUES[key] || '--hue-misc'
+const maturityColor = (key: string) => MATURITY_COLORS[key] || 'var(--accent)'
 
 const topTags = computed(() => [...(tags.value || [])].sort((a: any, b: any) => b.count - a.count).slice(0, 12))
 
@@ -253,13 +253,12 @@ useHead({ title: '拾光' })
               <NuxtLink
                 :to="browseTo('maturity', m.key)"
                 class="flex items-center gap-3 px-4 py-3 rounded-card border border-line bg-surface hover:border-[color:var(--accent-50)] transition-colors duration-base"
-                :style="{ '--h': `var(${maturityHue(m.key)})` }"
               >
                 <span class="text-ds-sm font-semibold text-ink w-16 shrink-0 flex items-center gap-1.5">
-                  <i class="w-1.5 h-1.5 rounded-full hue-chip shrink-0" aria-hidden="true"></i>{{ m.label }}
+                  <i class="w-1.5 h-1.5 rounded-full shrink-0" :style="{ backgroundColor: maturityColor(m.key) }" aria-hidden="true"></i>{{ m.label }}
                 </span>
                 <span class="flex-1 h-1.5 rounded-full bg-surface-3 overflow-hidden">
-                  <span class="block h-full hue-bar" :style="{ width: `${share(m.count)}%` }"></span>
+                  <span class="block h-full rounded-full" :style="{ width: `${share(m.count)}%`, backgroundColor: maturityColor(m.key) }"></span>
                 </span>
                 <span class="text-ds-sm font-mono text-ink-2 tabular-nums w-10 text-right">{{ m.count }}</span>
               </NuxtLink>

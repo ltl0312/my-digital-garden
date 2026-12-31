@@ -50,7 +50,24 @@ export const SUGGEST_TH = {
   /** 领域相似度：候选必须比当前领域高出这么多才提建议 */
   domainMargin: 0.05,
   /** 归一化到 0-100 置信度时的上限参考分 */
-  confidenceRef: 8
+  confidenceRef: 8,
+  /**
+   * 领域相似度的「路径先验」加分：当前领域来自目录派生时给当前领域加的分。
+   * 目录是**人组织过的证据**（把笔记放进 `03-数据库/` 这件事本身就是判断），
+   * 但它不是真理 —— 所以只加一点，且仍要跨过 domainMargin 才允许改写。
+   */
+  domainPathPrior: 0.05,
+  /** 领域判定的最小证据量：query 至少要这么多个标签特征真的命中该领域，否则不算「相似」 */
+  domainMinHits: 2,
+  /** 领域判定：标题命中过的标签在 query 里放大这么多倍（标题是作者自己写的主题） */
+  domainTitleBoost: 1.8,
+  /** 领域判定：最多用多少个命中标签构造 query（长尾全塞进去会把向量稀释成噪声） */
+  domainQueryMax: 24,
+  /**
+   * 领域判定：query 标签的最低命中强度（与 matchStrength 同口径）。
+   * 取 bodyLast(3)：正文里出现完整词才算证据，只靠 bodyWhole(2) 的巧合子串不进 query。
+   */
+  domainQueryMinStrength: 3
 } as const
 
 export interface CandidateTag {
@@ -110,7 +127,7 @@ export interface DomainSuggestion {
   /** 当前领域来自显式指定还是路径派生 */
   currentFrom: 'manual' | 'path' | 'fallback'
   /** 各候选领域的相似度得分（已排序，仅用于展示/排查） */
-  scores: { domain: string; score: number }[]
+  scores: { domain: string; score: number; hits: number; evidence: string[] }[]
   reason: string
 }
 
@@ -168,11 +185,15 @@ export function inferNamespace(
   for (const n of ctx.notes) {
     const hit = n.tags.some(t => t.trim().toLowerCase() === target)
     if (!hit) continue
+    // 按**笔记**归一：一篇笔记里 `前端/Vue`、`前端/CSS`、`前端/Vite` 三个标签只算
+    // 「这篇用过前端命名空间」一次。早前是按标签出现次数累加，等于让「同一篇里标签堆得多」的
+    // 命名空间凭空占优 —— 那衡量的是写法密度，不是共存证据。
+    const namespacesHere = new Set<string>()
     for (const t of n.tags) {
       const ns = namespaceOf(t)
-      if (!ns) continue
-      tally.set(ns, (tally.get(ns) ?? 0) + 1)
+      if (ns) namespacesHere.add(ns.trim())
     }
+    for (const ns of namespacesHere) tally.set(ns, (tally.get(ns) ?? 0) + 1)
   }
   if (!tally.size) return null
   const ranked = [...tally.entries()].sort((a, b) => b[1] - a[1] || a[0].length - b[0].length || a[0].localeCompare(b[0]))
@@ -232,7 +253,10 @@ function matchStrength(
   tag: string,
   titleTerms: Set<string>,
   bodyTerms: Set<string>,
-  rawLower: string,
+  /** 标题原文（小写）：整串标签名原样出现 = 作者亲手点了名，与分词结果互补 */
+  titleLower: string,
+  /** 正文原文（小写，已剥链接）：同上 */
+  bodyLower: string,
   slugLower: string
 ): number | null {
   const segs = tag.trim().toLowerCase().split('/').filter(Boolean)
@@ -249,18 +273,27 @@ function matchStrength(
     if (!nsHit) return null
   }
 
-  // ① 末段作为完整词出现（最可靠的词汇级命中）
-  const lastInTitle = leaf.length >= 2 && (titleTerms.has(leaf) || [...titleTerms].some(t => t.includes(leaf)))
+  // ① 末段必须是完整词（或 ASCII 词的前缀边界命中）
+  //
+  // 前缀只对 ASCII 末段开放：`node` 由标题里的 `nodejs` 命中是合理的（同一术语的写法差异），
+  // 而 CJK 末段一律要求**完全相等** —— 中文子串命中太廉价了，「安全」会命中「网络安全」、
+  // 「基础」会命中「基础语法/基础架构/基础概念」，那是把词频当语义。
+  // 早前是全量 `t.includes(leaf)`，实测把 `Java/基础` 喷给了所有含「基础」二字的笔记。
+  const asciiLeaf = /^[\x20-\x7e]+$/.test(leaf)
+  const lastInTitle = leaf.length >= 2
+    && (titleTerms.has(leaf) || (asciiLeaf && [...titleTerms].some(t => t !== leaf && t.startsWith(leaf))))
   const lastInBody = leaf.length >= 2 && bodyTerms.has(leaf)
-  const wholeHit = whole.length >= 2 && rawLower.includes(whole)
+  // 整串（`前端/Vue3`）原样出现在原文 —— 带着斜杠还能出现，基本就是作者把标签写进了标题/正文
+  const wholeInTitle = whole.length >= 3 && titleLower.includes(whole)
+  const wholeInBody = whole.length >= 3 && bodyLower.includes(whole)
 
-  if (!(lastInTitle || lastInBody || wholeHit)) return null
+  if (!(lastInTitle || lastInBody || wholeInTitle || wholeInBody)) return null
 
   let s = 0
-  if (wholeHit) s += SUGGEST_TH.bodyWhole
+  if (wholeInBody) s += SUGGEST_TH.bodyWhole
+  if (wholeInTitle) s += SUGGEST_TH.titleWhole
   if (lastInTitle) s += SUGGEST_TH.titleLast
   else if (lastInBody) s += SUGGEST_TH.bodyLast
-  if (whole.length >= 2 && [...titleTerms].some(t => t.includes(whole))) s += SUGGEST_TH.titleWhole
   return s > 0 ? s : null
 }
 
@@ -280,7 +313,9 @@ export function suggestForNote(input: SuggestInput, ctx: VaultContext): SuggestR
     .replace(/!?\[[^\]]*\]\([^)]*\)/g, ' ')
   const titleTerms = new Set(termsOf(input.title || ''))
   const bodyTerms = new Set(termsOf(matchText))
-  const rawLower = `${input.title || ''}\n${matchText}`.toLowerCase()
+  // 原文小写副本：分词会切碎整串标签名（`前端/Vue3` 在分词里从不出现），整串命中只能查原文
+  const titleLower = (input.title || '').toLowerCase()
+  const bodyLower = matchText.toLowerCase()
   // 路径也参与「命名空间」判定：笔记放在 `前端/` 目录下本身就是「这是前端笔记」的证据
   const slugLower = (input.slug || '').toLowerCase()
 
@@ -291,10 +326,18 @@ export function suggestForNote(input: SuggestInput, ctx: VaultContext): SuggestR
   const dirPrefix = input.slug.includes('/') ? input.slug.slice(0, input.slug.lastIndexOf('/') + 1) : ''
   const siblings = ctx.notes.filter(n => n.id !== '' && n.slug !== input.slug && (dirPrefix ? n.slug.startsWith(dirPrefix) : true))
   const siblingTags = siblings.length ? siblings : []
-  // 兄弟样本上限：超大目录（如收件箱）不能把分数堆爆
-  const sampled = siblingTags.length > SUGGEST_TH.siblingSample
-    ? siblingTags.slice(0, SUGGEST_TH.siblingSample)
+  // 兄弟样本上限：超大目录（如收件箱）不能把分数堆爆。
+  // 但**不能截断前 N 篇** —— 那依赖 DB 返回顺序（≈ 入库顺序），等于只统计最早入库的那批，
+  // 大目录里共用标签的分布会被采样偏差拉偏（老笔记一套命名空间、新笔记另一套）。改等距抽样：
+  // 对顺序不敏感，且把命中次数按「全量/样本」放大回去，避免大目录被系统性低估。
+  const sibTotal = siblingTags.length
+  const sampled = sibTotal > SUGGEST_TH.siblingSample
+    ? Array.from(
+        { length: SUGGEST_TH.siblingSample },
+        (_, i) => siblingTags[Math.floor(i * sibTotal / SUGGEST_TH.siblingSample)]
+      ).filter((n): n is VaultNoteLike => !!n)
     : siblingTags
+  const sibScale = sampled.length ? sibTotal / sampled.length : 1
 
   const siblingHit = new Map<string, number>()
   const siblingSampleOf = new Map<string, string>()
@@ -337,7 +380,7 @@ export function suggestForNote(input: SuggestInput, ctx: VaultContext): SuggestR
     // 末段已被现有标签覆盖 → 不再推它的另一种层级写法（已有 `后端/Java` 就不推 `Java`）
     if (currentLeaves.has(leafOf(name))) continue
 
-    const strength = matchStrength(name, titleTerms, bodyTerms, rawLower, slugLower)
+    const strength = matchStrength(name, titleTerms, bodyTerms, titleLower, bodyLower, slugLower)
 
     // ⚠️ **必须有正文/标题证据才可能是候选**；同目录共用只能**加分**，绝不能单独入选。
     //
@@ -348,7 +391,7 @@ export function suggestForNote(input: SuggestInput, ctx: VaultContext): SuggestR
     // 那种「目录里大家都有的标签」是目录级猜测，不是这篇笔记的内容，属于噪音而非建议。
     if (strength === null) continue
 
-    const sib = siblingHit.get(name) ?? 0
+    const sib = Math.round((siblingHit.get(name) ?? 0) * sibScale)
     let score = strength
     const why: string[] = [strength >= SUGGEST_TH.titleLast ? '标题命中' : '正文命中']
     if (sib > 0) {
@@ -433,7 +476,7 @@ export function suggestForNote(input: SuggestInput, ctx: VaultContext): SuggestR
   const tags = deduped.slice(0, SUGGEST_TH.tagMax)
 
   // ── ③ 领域：与「标签向量最相似的笔记群」所在领域比对 ──────────────────────
-  const domain = suggestDomain(input, ctx, current, bodyTerms, titleTerms, rawLower, slugLower)
+  const domain = suggestDomain(input, ctx, current, bodyTerms, titleTerms, titleLower, bodyLower, slugLower)
 
   // ── ④ 置信度：标签侧取最高分（相对参考分封顶），领域侧按相似度差值 ──────────
   const tagConf = tags.length ? Math.min(1, (tags[0]?.score ?? 0) / SUGGEST_TH.confidenceRef) : 0
@@ -454,6 +497,17 @@ export function suggestForNote(input: SuggestInput, ctx: VaultContext): SuggestR
     }
   }
   rationale.push(domain.reason)
+  // 领域判定的「可解释化」：把打分最高的几个领域连同支撑它的标签一起说出来。
+  // 审核者看到的应该是证据而不是结论，否则「为什么给我推这个领域」永远只能靠猜。
+  {
+    const top = domain.scores.slice(0, 3)
+    for (const s of top) {
+      const evidence = s.evidence.slice(0, 4).join('、')
+      rationale.push(
+        `领域候选 ${s.domain}：相似度 ${s.score.toFixed(2)}，命中 ${s.hits} 个标签${evidence ? `（${evidence}${s.evidence.length > 4 ? '…' : ''}）` : ''}`
+      )
+    }
+  }
 
   // ── ⑤ 被跳过的裸标签：不静默丢弃，写清原因 ────────────────────────────────
   //
@@ -479,66 +533,127 @@ export function suggestForNote(input: SuggestInput, ctx: VaultContext): SuggestR
   return { tags, domain, confidence, rationale }
 }
 
+/**
+ * 领域判定：把「这篇讲什么」与「各领域已沉淀的标签画像」做 IDF 加权余弦。
+ *
+ * 旧版为什么不准（这次重写解决的四个洞）：
+ *   ① 把标签共现次数直接当向量分量。`type/笔记`、`type/MOC`、`状态/常青` 这类结构性标签几乎每篇都有，
+ *      它们在每个领域都是满分特征，于是领域相似度实际只在比「谁家结构性标签更多」。
+ *      现在每个标签乘 IDF，越普遍权重越低；`数据库/DuckDB` 这种独占标签才是真信号。
+ *   ② 没有按领域规模归一。800 篇的前端与 40 篇的云端运维用同一把尺子，大领域天然占优。
+ *      现在分量 = IDF × 该标签在本领域的篇数占比，规模差异被占比消掉。
+ *   ③ query 里只要一个标签撞上某领域就可能过阈。单标签撞库是巧合，不是相似。
+ *      现在要求至少 domainMinHits 个特征命中，且候选标签要够强（domainQueryMinStrength）才进 query。
+ *   ④ 完全无视目录。一篇放在 `03-数据库/` 下的笔记，会被正文一句「Docker」推到「运维」。
+ *      现在路径派生的当前领域带 domainPathPrior 先验——目录是人工组织过的证据，
+ *      但仍要跨过 domainMargin 才允许改写：先验抬高门槛，不否决证据。
+ *
+ * 人工领域（domainSource=manual）永不覆盖，与 maturity 的「人工值优先」同一治理原则。
+ */
 function suggestDomain(
   input: SuggestInput,
   ctx: VaultContext,
   current: Set<string>,
   bodyTerms: Set<string>,
   titleTerms: Set<string>,
-  /** 与候选打分同一份「已剥链接」的匹配文本（口径必须一致，否则领域向量与标签建议会打架） */
-  rawLower: string,
+  /** 与候选打分同一份「已剥链接」的小写文本，口径不一致会让标签建议与领域判定互相打架 */
+  titleLower: string,
+  bodyLower: string,
   slugLower: string
 ): DomainSuggestion {
-  const path = domainOfSlug(input.slug)
+  const pathInfo = domainOfSlug(input.slug)
   const explicit = typeof input.explicitDomain === 'string' ? input.explicitDomain.trim() : ''
-  const currentDomain = explicit || path.domain || DOMAIN_FALLBACK
-  const currentFrom: 'manual' | 'path' | 'fallback' = explicit ? 'manual' : path.domain ? 'path' : 'fallback'
+  const currentDomain = explicit || pathInfo.domain || DOMAIN_FALLBACK
+  const currentFrom: 'manual' | 'path' | 'fallback' = explicit ? 'manual' : pathInfo.domain ? 'path' : 'fallback'
 
-  const curLower = new Set([...current].map(t => t.toLowerCase()))
-  // 本篇「查询向量」= 现有标签 ∪ 正文/标题命中的候选标签名（后者让未打标签的新笔记也能被归域）
-  const query = new Set<string>(curLower)
-  for (const c of ctx.candidates) {
-    const n = c.name.trim().toLowerCase()
-    if (!n || query.has(n)) continue
-    if (matchStrength(c.name, titleTerms, bodyTerms, rawLower, slugLower) !== null) {
-      query.add(n)
-    }
-  }
-
-  // 领域 → 标签权重表（标签在多少篇该领域笔记里出现过）
-  const domainTags = new Map<string, Map<string, number>>()
+  // ── ① 全库一遍：df（多少篇用过该标签）+ 每个领域的标签画像 ──────────────────
+  const total = ctx.notes.length || 1
+  const df = new Map<string, number>()
+  const domainNotes = new Map<string, number>()
+  const domainBags = new Map<string, Map<string, number>>()
   for (const n of ctx.notes) {
-    const d = (typeof n.domainLevel1 === 'string' && n.domainLevel1.trim())
-      ? n.domainLevel1.trim()
-      : (domainOfSlug(n.slug).domain || DOMAIN_FALLBACK)
-    let bag = domainTags.get(d)
-    if (!bag) { bag = new Map(); domainTags.set(d, bag) }
+    const tags = new Set<string>()
     for (const t of n.tags) {
-      const k = t.trim().toLowerCase()
-      if (k) bag.set(k, (bag.get(k) ?? 0) + 1)
+      const k = String(t || '').trim().toLowerCase()
+      if (k) tags.add(k)
     }
+    for (const k of tags) df.set(k, (df.get(k) ?? 0) + 1)
+
+    const declared = typeof n.domainLevel1 === 'string' ? n.domainLevel1.trim() : ''
+    const d = declared || domainOfSlug(n.slug).domain || DOMAIN_FALLBACK
+    domainNotes.set(d, (domainNotes.get(d) ?? 0) + 1)
+    let bag = domainBags.get(d)
+    if (!bag) {
+      bag = new Map()
+      domainBags.set(d, bag)
+    }
+    for (const k of tags) bag.set(k, (bag.get(k) ?? 0) + 1)
+  }
+  // df=0（库里没人用过的新标签）落到最高权重：它一出现就是独占信号
+  const idfOf = (tag: string) => Math.log(1 + total / (1 + (df.get(tag) ?? 0)))
+  const weightOf = (tag: string) => Math.max(0.05, idfOf(tag))
+
+  // ── ② query：现有标签 + 标题/正文命中的候选（没打过标签的新笔记也能靠正文归域）──
+  const query = new Map<string, number>()
+  for (const t of current) {
+    const k = String(t || '').trim().toLowerCase()
+    if (k) query.set(k, weightOf(k))
+  }
+  const matched: { name: string; strength: number }[] = []
+  for (const c of ctx.candidates) {
+    const n = String(c.name || '').trim().toLowerCase()
+    if (!n || query.has(n)) continue
+    const st = matchStrength(c.name, titleTerms, bodyTerms, titleLower, bodyLower, slugLower)
+    if (st === null || st < SUGGEST_TH.domainQueryMinStrength) continue
+    matched.push({ name: n, strength: st })
+  }
+  // 强命中优先入选并封顶，避免长尾标签把 query 向量稀释成噪声
+  matched.sort((a, b) => b.strength - a.strength || a.name.localeCompare(b.name))
+  for (const m of matched.slice(0, SUGGEST_TH.domainQueryMax)) {
+    const w = weightOf(m.name) * (m.strength >= SUGGEST_TH.titleLast ? SUGGEST_TH.domainTitleBoost : 1)
+    query.set(m.name, Math.max(query.get(m.name) ?? 0, w))
   }
 
-  const scores: { domain: string; score: number }[] = []
-  for (const [d, bag] of domainTags) {
-    if (d === DOMAIN_FALLBACK) continue // 「其他」不是可指派的目标领域
-    // 余弦式相似度：query 与领域标签袋的夹角，天然对领域大小不敏感
+  let qNorm = 0
+  for (const w of query.values()) qNorm += w * w
+  qNorm = Math.sqrt(qNorm || 1)
+
+  // ── ③ 逐领域求余弦：分量 = IDF × 该标签在本领域的占比 ─────────────────────
+  const scores: { domain: string; score: number; hits: number; evidence: string[] }[] = []
+  for (const [d, bag] of domainBags) {
+    if (d === DOMAIN_FALLBACK) continue // 「其他」不是可指派的目标
+    const inDomain = domainNotes.get(d) || 1
     let dot = 0
-    for (const q of query) dot += bag.get(q) ?? 0
-    const qNorm = Math.sqrt(query.size || 1)
-    let bNorm = 0
-    for (const v of bag.values()) bNorm += v * v
-    bNorm = Math.sqrt(bNorm || 1)
-    const score = qNorm && bNorm ? dot / (qNorm * bNorm) : 0
-    if (score > 0) scores.push({ domain: d, score: Math.round(score * 1000) / 1000 })
+    let vNorm = 0
+    const contrib: { tag: string; w: number }[] = []
+    for (const [tag, c] of bag) {
+      const w = weightOf(tag) * (c / inDomain)
+      vNorm += w * w
+      const q = query.get(tag)
+      if (!q) continue
+      dot += q * w
+      contrib.push({ tag, w: q * w })
+    }
+    if (!dot) continue
+    const score = dot / (qNorm * Math.sqrt(vNorm || 1))
+    contrib.sort((a, b) => b.w - a.w || a.tag.localeCompare(b.tag))
+    scores.push({
+      domain: d,
+      score: Math.round(score * 1000) / 1000,
+      hits: contrib.length,
+      evidence: contrib.slice(0, 3).map(c => c.tag)
+    })
   }
   scores.sort((a, b) => b.score - a.score || a.domain.localeCompare(b.domain))
 
   const best = scores.find(s => s.domain !== currentDomain)
+  const curHit = scores.find(s => s.domain === currentDomain)
+  // 路径先验只加在目录派生的领域上；人工领域走下面的直通分支
+  const curScore = (curHit?.score ?? 0) + (currentFrom === 'path' ? SUGGEST_TH.domainPathPrior : 0)
   const bestScore = best?.score ?? 0
-  const curScore = scores.find(s => s.domain === currentDomain)?.score ?? 0
+  const evidenceOk = !!best && best.hits >= SUGGEST_TH.domainMinHits
+  const ev = best && best.evidence.length ? `命中特征 ${best.evidence.map(e => `「${e}」`).join('、')}` : ''
 
-  // 显式领域（人工/审核已定）永不覆盖 —— 与 maturity 的「人工值优先」同一治理原则
   if (currentFrom === 'manual') {
     return {
       keepCurrentDir: true,
@@ -546,19 +661,23 @@ function suggestDomain(
       currentDomain,
       currentFrom,
       scores,
-      reason: `领域「${currentDomain}」为人工指定，自动判定不覆盖（如需更换请手动改）`
+      reason: `领域「${currentDomain}」为人工指定，自动判定不覆盖`
     }
   }
-  if (!best || bestScore < SUGGEST_TH.domainMinScore || bestScore - curScore < SUGGEST_TH.domainMargin) {
+  if (!best || !evidenceOk || bestScore < SUGGEST_TH.domainMinScore || bestScore - curScore < SUGGEST_TH.domainMargin) {
     return {
       keepCurrentDir: true,
       domain: null,
       currentDomain,
       currentFrom,
       scores,
-      reason: currentFrom === 'path'
-        ? `目录派生的领域「${currentDomain}」与标签特征一致，无需调整`
-        : `无法从标签特征判定领域（未达阈值），建议保持现状`
+      reason: !best
+        ? '标签特征与任何已知领域都不相似，建议保持现状'
+        : !evidenceOk
+          ? `最接近的「${best.domain}」只有 ${best.hits} 个特征命中（低于 ${SUGGEST_TH.domainMinHits}），证据不足，保持现状`
+          : currentFrom === 'path'
+            ? `目录派生的领域「${currentDomain}」与标签特征一致（${Math.round(curScore * 1000) / 1000} ≥ ${best.domain} 的 ${bestScore}），无需调整`
+            : `「${best.domain}」相似度 ${bestScore} 未明显超过当前领域（${Math.round(curScore * 1000) / 1000}），保持现状`
     }
   }
   return {
@@ -567,7 +686,7 @@ function suggestDomain(
     currentDomain,
     currentFrom,
     scores,
-    reason: `标签特征更接近领域「${best.domain}」（相似度 ${bestScore}，当前「${currentDomain}」为 ${Math.round(curScore * 1000) / 1000}）`
+    reason: `标签特征更接近「${best.domain}」（相似度 ${bestScore}，当前「${currentDomain}」${Math.round(curScore * 1000) / 1000}；${ev}）`
   }
 }
 

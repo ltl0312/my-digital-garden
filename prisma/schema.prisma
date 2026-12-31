@@ -42,6 +42,15 @@ model Note {
   /** 领域分配方式：auto=由路径派生（默认）｜manual=人工/审核指定 */
   domainSource String     @default("auto")
 
+  /**
+   * 最近一次人工复核时间（frontmatter 的 reviewedAt）。
+   *
+   * 为什么独立成列：陈旧度筛选要对全库排序，jsonb 里的日期没法直接走索引。
+   * 由 markdown.ts 在入库时从 frontmatter 同步；「标记已复核」接口只写这个字段
+   * 与 frontmatter，不动正文。
+   */
+  reviewedAt   DateTime?
+
   tags         NoteTag[]
   outgoing     NoteLink[] @relation("OutgoingLinks")
   incoming     NoteLink[] @relation("IncomingLinks")
@@ -193,5 +202,73 @@ model AppSetting {
   key       String   @id
   value     Json
   updatedAt DateTime @updatedAt
+}
+
+/**
+ * 标签同义词表 —— 把长尾写法收敛到一个规范名。
+ *
+ * 为什么需要：vault 里有 2140 篇带手写 tags，同一概念常有多种写法
+ * （`k8s` / `Kubernetes`、`js` / `JavaScript`、`数据库/Mysql` / `数据库/MySQL`）。
+ * 让规则引擎和检索各自去猜只会放大噪声，所以人工确认一次落一行，
+ * 之后**判定与检索都走 canonicalOf()**，噪声只在这个映射的维护上。
+ *
+ * alias 为主键：一个写法只能指向一个规范名，重复写入即覆盖（upsert 语义），
+ * 不需要额外的唯一索引；canonical 建索引是因为「这个规范名被哪些别名指向」
+ * 是词表体检页的主查询。
+ */
+model TagAlias {
+  alias     String   @id
+  canonical String
+  /** 建立者（AccessKey.label 或 'system'），用于追溯谁加的映射 */
+  createdBy String?
+  createdAt DateTime @default(now())
+
+  @@index([canonical])
+}
+
+/**
+ * 笔记向量 —— 语义检索与「相关笔记」的唯一数据源。
+ *
+ * 为什么不用 pgvector：本项目部署在阿里云单机 PG 上，扩展是否可用取决于运维；
+ * 2378 篇 × 512 维的暴力余弦在 Node 里是毫秒级，先用 JSON 存储把功能跑通，
+ * 需要时再切 pgvector（只换 server/utils/embedding.ts 的读写实现，调用方不动）。
+ *
+ * 存的是**已归一化**的向量（模长 1），因此余弦相似度就是点积，省一次开方。
+ * model 记录产生该向量的模型标识：换模型后旧向量不可混算，回填任务按 model 全量重算。
+ */
+model NoteEmbedding {
+  noteId    String   @id
+  /** 冗余存 slug：向量检索的调用方全按 slug 工作，省一次 join */
+  slug      String
+  model     String   @default("local-hash-512")
+  dim       Int      @default(512)
+  /** number[] 形式的归一化向量 */
+  vec       Json
+  updatedAt DateTime @updatedAt
+
+  @@index([model])
+  @@index([slug])
+}
+
+/**
+ * 内容变更审计 —— 记录「谁在什么时候把哪篇的什么改成了什么」。
+ *
+ * 为什么需要：审核通过、断链修复、目录领域变更都会直接改 vault 文件，
+ * 原先只有 Suggestion 表能还原「标签/领域」的部分历史，断链修复与
+ * frontmatter 的其它字段完全无痕。审计行只追加不修改。
+ */
+model EditAudit {
+  id        String   @id @default(uuid())
+  slug      String
+  /** review | broken-fix | patch | restore | autofix | alias */
+  action    String
+  /** 执行者（AccessKey.label / key id / 'system'） */
+  actor     String?
+  detail    Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([slug])
+  @@index([createdAt])
+  @@index([action])
 }
 

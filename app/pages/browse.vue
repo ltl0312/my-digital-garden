@@ -51,16 +51,16 @@ const filterQuery = computed<Record<string, string>>(() => {
   return q_
 })
 
-// 标题色点：成熟度用 StatusBadge 同源的三个令牌，类型/目录按名称哈希
-const MATURITY_HUES: Record<string, string> = {
-  SEEDLING: '--seedling',
-  GROWING: '--growing',
-  EVERGREEN: '--evergreen'
+// 标题色点：成熟度直接取颜色令牌（避免 hex 传入 hsl(var(--h))），类型/目录按名称哈希走色相
+const MATURITY_COLORS: Record<string, string> = {
+  SEEDLING: 'var(--seedling)',
+  GROWING: 'var(--growing)',
+  EVERGREEN: 'var(--evergreen)'
 }
-const hue = computed(() => {
-  if (kind.value === 'maturity') return MATURITY_HUES[value.value.toUpperCase()] || '--hue-misc'
-  return typeHueOf(value.value)
-})
+const dotColor = computed(() =>
+  kind.value === 'maturity' ? (MATURITY_COLORS[value.value.toUpperCase()] || 'var(--accent)') : null
+)
+const hue = computed(() => typeHueOf(value.value))
 
 const heading = computed(() => {
   if (!kind.value || !value.value) {
@@ -157,8 +157,8 @@ useHead({ title: () => (heading.value && !isIndex.value ? `${heading.value} · �
 
 <template>
   <div class="max-w-[880px] mx-auto px-4 sm:px-6 py-8">
-    <!-- 索引形态：分类是一件可以去的地方，不是一条需要拼对的 URL -->
-    <div v-if="isIndex && !q" class="browse-index">
+    <!-- 索引形态：无轴、无搜索词、且无叠加标签时才显示分类索引 -->
+    <div v-if="isIndex && !q && !tagOverlay" class="browse-index">
       <NuxtLink
         to="/"
         class="inline-flex items-center gap-1.5 text-ds-xs text-ink-3 hover:text-ink transition-colors duration-micro mb-5"
@@ -196,8 +196,9 @@ useHead({ title: () => (heading.value && !isIndex.value ? `${heading.value} · �
             <p class="text-ds-xs text-ink-3 mb-1 truncate">{{ subline }}</p>
             <h1 class="text-ds-2xl font-bold tracking-tight text-ink flex items-center gap-2 min-w-0">
               <i
-                class="w-2 h-2 rounded-full hue-chip shrink-0"
-                :style="{ '--h': `var(${hue})` }"
+                class="w-2 h-2 rounded-full shrink-0"
+                :class="dotColor ? '' : 'hue-chip'"
+                :style="dotColor ? { backgroundColor: dotColor } : { '--h': `var(${hue})` }"
                 aria-hidden="true"
               ></i>
               <span class="truncate">{{ heading || '未知分类' }}</span>

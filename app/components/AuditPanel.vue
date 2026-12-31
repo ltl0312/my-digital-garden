@@ -282,8 +282,8 @@ const apply = async () => {
 
 const kindLabel = (k: string) => k === 'add' ? '补充' : k === 'modify' ? '改写' : '修正'
 const kindClass = (k: string) =>
-  k === 'add' ? 'border-evergreen/40 text-evergreen'
-    : k === 'modify' ? 'border-growing/40 text-growing'
+  k === 'add' ? 'border-[color:var(--evergreen-40)] text-evergreen'
+    : k === 'modify' ? 'border-[color:var(--growing-40)] text-growing'
       : 'border-[color:var(--danger-40)] text-danger'
 
 const sevClass = (s: string) =>

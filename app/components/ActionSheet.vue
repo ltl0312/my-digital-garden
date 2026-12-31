@@ -51,7 +51,7 @@ const pick = (it: SheetItem) => {
       <p class="mt-1 text-ds-xs text-ink-3 font-mono break-all leading-summary">{{ subtitle }}</p>
     </template>
 
-    <ul class="-mx-1 pb-1">
+    <ul class="-mx-1 pb-1" role="menu">
       <li v-for="it in items" :key="it.key">
         <div v-if="it.divider" class="my-2 border-t border-line"></div>
         <button

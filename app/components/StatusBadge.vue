@@ -12,18 +12,18 @@ const props = withDefaults(defineProps<{
 const meta = computed(() => {
   switch (props.maturity) {
     case 'EVERGREEN':
-      return { icon: TreeDeciduous, label: '常青', cls: 'text-evergreen border-evergreen/30 bg-[color-mix(in_srgb,var(--evergreen)_10%,transparent)]' }
+      return { icon: TreeDeciduous, label: '常青', cls: 'text-evergreen border-[color:var(--evergreen-30)] bg-[color-mix(in_srgb,var(--evergreen)_10%,transparent)]' }
     case 'GROWING':
-      return { icon: Leaf, label: '生长中', cls: 'text-[var(--growing-ink)] border-growing/30 bg-[color-mix(in_srgb,var(--growing)_10%,transparent)]' }
+      return { icon: Leaf, label: '生长中', cls: 'text-[var(--growing-ink)] border-[color:var(--growing-30)] bg-[color-mix(in_srgb,var(--growing)_10%,transparent)]' }
     default:
-      return { icon: Sprout, label: '幼苗', cls: 'text-seedling border-seedling/30 bg-[color-mix(in_srgb,var(--seedling)_10%,transparent)]' }
+      return { icon: Sprout, label: '幼苗', cls: 'text-seedling border-[color:var(--seedling-30)] bg-[color-mix(in_srgb,var(--seedling)_10%,transparent)]' }
   }
 })
 </script>
 
 <template>
   <span
-    class="tap-y inline-flex items-center gap-1 h-[22px] px-2 rounded-full border text-ds-xs font-semibold shrink-0"
+    class="inline-flex items-center gap-1 h-[22px] px-2 rounded-full border text-ds-xs font-semibold shrink-0"
     :class="meta.cls"
     :title="`成熟度：${meta.label}`"
   >

@@ -10,10 +10,10 @@ const props = withDefaults(defineProps<{
 
 const meta = computed(() => {
   if (props.role === 'root') {
-    return { icon: Crown, label: '初始管理员', cls: 'text-seedling border-seedling/35 bg-[color-mix(in_srgb,var(--seedling)_12%,transparent)]' }
+    return { icon: Crown, label: '初始管理员', cls: 'text-seedling border-[color:var(--seedling-35)] bg-[color-mix(in_srgb,var(--seedling)_12%,transparent)]' }
   }
   if (props.role === 'admin') {
-    return { icon: ShieldCheck, label: '普通管理员', cls: 'text-evergreen border-evergreen/35 bg-[color-mix(in_srgb,var(--evergreen)_12%,transparent)]' }
+    return { icon: ShieldCheck, label: '普通管理员', cls: 'text-evergreen border-[color:var(--evergreen-35)] bg-[color-mix(in_srgb,var(--evergreen)_12%,transparent)]' }
   }
   return { icon: User, label: '普通用户', cls: 'text-ink-2 border-line bg-surface-3' }
 })

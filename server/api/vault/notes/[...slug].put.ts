@@ -121,7 +121,7 @@ export default defineEventHandler(async (event) => {
       const parse = yaml.load ?? yaml.safeLoad
       if (parse) {
         try {
-          parse(fence[1])
+          parse(fence[1] ?? '')
           headOk = true
         } catch {
           headOk = false
@@ -223,7 +223,7 @@ export default defineEventHandler(async (event) => {
 
   const note = await prisma.note.findUnique({
     where: { slug },
-    select: { content: true, updatedAt: true }
+    select: { title: true, content: true, htmlContent: true, summary: true, readingTime: true, updatedAt: true }
   })
 
   // indexed 不用 processMarkdownFile 的返回值直接当结论：它返回 false 既可能是
@@ -245,6 +245,14 @@ export default defineEventHandler(async (event) => {
     updatedAt: note?.updatedAt.toISOString() ?? writtenStat.mtime.toISOString(),
     indexed,
     version,
+    ...(indexed && note
+      ? {
+          title: note.title,
+          htmlContent: note.htmlContent,
+          summary: note.summary,
+          readingTime: note.readingTime
+        }
+      : {}),
     /** 仅用于排查：processMarkdownFile 是否真的走了完整入库流程 */
     processed
   }
