@@ -64,7 +64,7 @@
        补齐后皮肤可以只改令牌换字面，不必碰任何组件。 */
     --font-sans: "Plus Jakarta Sans", Inter, "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-serif: "Newsreader", Georgia, "Songti SC", "SimSun", serif;
-    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", "Microsoft YaHei", monospace;
 
     /* 字号阶梯（正文基线 15px） */
     --fs-11: 11px; --fs-12: 12px; --fs-13: 13px; --fs-14: 14px;
@@ -305,8 +305,13 @@ select optgroup {
   overflow-x: auto;
   border-radius: var(--r-12);
   padding: 1rem 1.15rem;
+  font-family: var(--font-mono);
   font-size: 0.875rem;
   line-height: 1.7;
+}
+.prose pre.shiki code,
+.prose code {
+  font-family: var(--font-mono);
 }
 .prose pre.shiki:not(.shiki-themes) {
   background-color: #1E2430 !important;

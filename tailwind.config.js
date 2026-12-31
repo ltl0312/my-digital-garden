@@ -9,7 +9,7 @@ export default {
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', 'Inter', '"PingFang SC"', '"Microsoft YaHei"', 'system-ui', 'sans-serif'],
         serif: ['"Newsreader"', 'Georgia', '"Songti SC"', '"Noto Serif SC"', '"SimSun"', 'serif'],
-        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', '"PingFang SC"', '"Microsoft YaHei"', 'monospace'],
       },
       colors: {
         // ---- DAWN 语义令牌（亮暗由 CSS 变量切换） ----

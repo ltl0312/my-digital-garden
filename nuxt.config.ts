@@ -40,7 +40,17 @@ export default defineNuxtConfig({
   //   · app-v2.css 里 `html[data-app="v2"] .minimal-header::before` 的 blur(16px)
   // 它只写 html[data-skin="<8 个新 id>"]，不触碰 dawn / aurora。
   // KaTeX CSS 改为由 useKatexStyles 在笔记含数学公式时按需动态加载，避免全站非数学页背负字体与样式体积。
-  css: ['~/assets/css/main.css', '~/assets/css/skin-aurora.css', '~/assets/css/app-v2.css', '~/assets/css/skins.css'],
+  // JetBrains Mono 仅引入开源自托管 Latin 子集（~20KB/字重，font-display: swap，零外链）。
+  css: [
+    '@fontsource/jetbrains-mono/latin-400.css',
+    '@fontsource/jetbrains-mono/latin-400-italic.css',
+    '@fontsource/jetbrains-mono/latin-500.css',
+    '@fontsource/jetbrains-mono/latin-600.css',
+    '~/assets/css/main.css',
+    '~/assets/css/skin-aurora.css',
+    '~/assets/css/app-v2.css',
+    '~/assets/css/skins.css',
+  ],
   postcss: {
     plugins: {
       tailwindcss: {},
