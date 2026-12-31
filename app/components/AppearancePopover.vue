@@ -78,12 +78,7 @@ onBeforeUnmount(() => {
       <span class="hidden xl:inline text-ds-xs text-ink-3 whitespace-nowrap">· {{ currentLayout.label }}</span>
     </button>
 
-    <Transition
-      enter-active-class="transition duration-micro ease-out"
-      enter-from-class="opacity-0 -translate-y-1"
-      leave-active-class="transition duration-micro ease-in"
-      leave-to-class="opacity-0 -translate-y-1"
-    >
+    <Transition name="popover-pop">
       <div
         v-if="open"
         role="dialog"

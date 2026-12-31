@@ -155,6 +155,24 @@ export const useAppVersion = () => {
     const target = normalizeAppStyle(next)
     if (target === appStyle.value) return
     await runFlushers()
+    if (!import.meta.client) {
+      apply(target)
+      persist(target)
+      return
+    }
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    const startVT = (document as unknown as {
+      startViewTransition?: (cb: () => void) => { finished?: Promise<unknown> }
+    }).startViewTransition
+    if (!reduce && typeof startVT === 'function') {
+      try {
+        startVT.call(document, () => {
+          apply(target)
+          persist(target)
+        })
+        return
+      } catch { /* fallback below */ }
+    }
     apply(target)
     persist(target)
   }

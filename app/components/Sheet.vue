@@ -39,12 +39,7 @@ useFocusTrap(panel, toRef(props, 'open'), { onEscape: close })
 
 <template>
   <Teleport to="body">
-    <Transition
-      enter-active-class="transition-opacity duration-base ease-dawn"
-      enter-from-class="opacity-0"
-      leave-active-class="transition-opacity duration-micro ease-dawn"
-      leave-to-class="opacity-0"
-    >
+    <Transition name="sheet-slide">
       <div
         v-if="open"
         class="fixed inset-0 z-[1100] flex flex-col justify-end"

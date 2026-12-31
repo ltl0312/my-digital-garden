@@ -4,8 +4,12 @@ import { createHash } from 'node:crypto'
 import matter from 'gray-matter'
 import { prisma } from '../../utils/db'
 import { resolveVaultPath } from '../../utils/vault'
+import { processMarkdownFile } from '../../utils/markdown'
 // 领域解析唯一入口（显式领域 > 路径派生 > 兜底「其他」）
 import { resolveDomain } from '#shared/domain'
+
+/** 同一篇旧版代码笔记的并发重渲染去重，防止同时打开多次重复触发 Shiki */
+const rerenderInflight = new Map<string, Promise<boolean>>()
 
 export default defineEventHandler(async (event) => {
   const parts = event.context.params?.slug
@@ -15,7 +19,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, message: 'Invalid Slug' })
   }
 
-  const note = await prisma.note.findUnique({
+  let note = await prisma.note.findUnique({
     where: { slug },
     include: {
       tags: { include: { tag: true } },
@@ -31,6 +35,29 @@ export default defineEventHandler(async (event) => {
 
   if (!note || !note.isPublished) {
     throw createError({ statusCode: 404, message: 'Note Not Found' })
+  }
+
+  // 按需平滑升级旧版单主题代码块（class="shiki nord" 无 shiki-themes）为亮暗双主题，
+  // 避免一次性全库重渲染压垮 1.6G 服务器内存，同时让当前打开的笔记立即可读。
+  if (note.htmlContent && note.htmlContent.includes('class="shiki ') && !note.htmlContent.includes('shiki-themes')) {
+    try {
+      const filePath = resolveVaultPath(slug + '.md')
+      let task = rerenderInflight.get(slug)
+      if (!task) {
+        task = processMarkdownFile(filePath).finally(() => { rerenderInflight.delete(slug) })
+        rerenderInflight.set(slug, task)
+      }
+      const upgraded = await task
+      if (upgraded) {
+        const fresh = await prisma.note.findUnique({
+          where: { slug },
+          select: { htmlContent: true, summary: true, readingTime: true }
+        })
+        if (fresh) {
+          note = { ...note, ...fresh }
+        }
+      }
+    } catch { /* 重渲染失败不影响阅读，CSS 已兜底深底亮字 */ }
   }
 
   // maturity 是否为 frontmatter 显式人工值：DB 里存的是「判定/人工」的最终结果，

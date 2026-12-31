@@ -298,23 +298,134 @@ select optgroup {
   --tw-prose-invert-td-borders: var(--line);
 }
 
-/* Shiki 双主题（light / dark 变量切换，同时兼容存量已入库的 nord 代码块） */
+/* Shiki 代码块：严格区分新版双主题（.shiki-themes）与存量旧单主题 nord（:not(.shiki-themes)）
+   - 存量旧块内含写死的浅色行内 color（#D8DEE9 等），必须保持深底亮字，绝不可洗白底；
+   - 新版双主题（light: github-light / dark: nord）在亮色切高对比浅底深字、暗色切深底浅字。 */
 .prose pre.shiki {
   overflow-x: auto;
-  border: 1px solid var(--line);
   border-radius: var(--r-12);
-  background-color: var(--shiki-light-bg, var(--surface-2)) !important;
-  color: var(--shiki-light, var(--ink)) !important;
+  padding: 1rem 1.15rem;
+  font-size: 0.875rem;
+  line-height: 1.7;
 }
-.prose pre.shiki span {
-  color: var(--shiki-light, inherit);
+.prose pre.shiki:not(.shiki-themes) {
+  background-color: #1E2430 !important;
+  color: #E5E9F0 !important;
+  border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  box-shadow: var(--shadow-1);
 }
-.dark .prose pre.shiki {
-  background-color: var(--shiki-dark-bg, #2e3440) !important;
-  color: var(--shiki-dark, #d8dee9) !important;
+.prose pre.shiki.shiki-themes {
+  background-color: #F6F8FA !important;
+  color: #24292F !important;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 45%, var(--line));
 }
-.dark .prose pre.shiki span {
-  color: var(--shiki-dark, inherit);
+.prose pre.shiki.shiki-themes span {
+  color: var(--shiki-light, #24292F) !important;
+}
+.dark .prose pre.shiki.shiki-themes {
+  background-color: #1B202C !important;
+  color: #D8DEE9 !important;
+  border-color: var(--line);
+}
+.dark .prose pre.shiki.shiki-themes span {
+  color: var(--shiki-dark, #D8DEE9) !important;
+}
+
+/* View Transition 平滑交叉溶化（明暗 / 皮肤 / 布局切换共用） */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 路由切页过渡 */
+.page-fade-enter-active,
+.page-fade-leave-active {
+  transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.page-fade-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.page-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-3px);
+}
+
+/* 详情页换篇丝滑淡入 */
+.note-swap-enter-active,
+.note-swap-leave-active {
+  transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.note-swap-enter-from {
+  opacity: 0;
+  transform: translateY(5px);
+}
+.note-swap-leave-to {
+  opacity: 0;
+}
+
+/* 对话框 / 命令中心：遮罩淡入 + 卡片轻缩放上浮 */
+.dialog-pop-enter-active,
+.dialog-pop-leave-active {
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.dialog-pop-enter-active [data-dialog-card],
+.dialog-pop-leave-active [data-dialog-card] {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.dialog-pop-enter-from,
+.dialog-pop-leave-to {
+  opacity: 0;
+}
+.dialog-pop-enter-from [data-dialog-card] {
+  opacity: 0;
+  transform: translateY(10px) scale(0.975);
+}
+.dialog-pop-leave-to [data-dialog-card] {
+  opacity: 0;
+  transform: translateY(6px) scale(0.985);
+}
+
+/* 底部抽屉：遮罩淡入 + 底部卡片真实弹簧滑入滑出 */
+.sheet-slide-enter-active,
+.sheet-slide-leave-active {
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sheet-slide-enter-active .sheet-panel,
+.sheet-slide-leave-active .sheet-panel {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sheet-slide-enter-from,
+.sheet-slide-leave-to {
+  opacity: 0;
+}
+.sheet-slide-enter-from .sheet-panel,
+.sheet-slide-leave-to .sheet-panel {
+  transform: translateY(100%);
+}
+
+/* 下拉弹层丝滑浮现 */
+.popover-pop-enter-active,
+.popover-pop-leave-active {
+  transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: top right;
+}
+.popover-pop-enter-from,
+.popover-pop-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.97);
+}
+
+/* 目录树子列表展开微动效 */
+.tree-expand-enter-active,
+.tree-expand-leave-active {
+  transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tree-expand-enter-from,
+.tree-expand-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
 }
 
 /* 宽表格与块级数学公式在所有断点都允许横向滚动，避免撑破布局 */

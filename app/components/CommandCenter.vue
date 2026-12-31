@@ -291,12 +291,7 @@ const onKeydown = (e: KeyboardEvent) => {
 
 <template>
   <Teleport to="body">
-    <Transition
-      enter-active-class="transition-opacity duration-micro ease-dawn"
-      enter-from-class="opacity-0"
-      leave-active-class="transition-opacity duration-micro ease-dawn"
-      leave-to-class="opacity-0"
-    >
+    <Transition name="dialog-pop">
       <div
         v-if="open"
         class="fixed inset-0 z-[1250] bg-[color-mix(in_srgb,var(--ink)_42%,transparent)] flex items-start justify-center pt-6 px-3 sm:pt-16 sm:px-4"
@@ -307,6 +302,7 @@ const onKeydown = (e: KeyboardEvent) => {
           role="dialog"
           aria-modal="true"
           aria-label="全站检索与命令中心"
+          data-dialog-card
           class="w-full max-w-2xl rounded-overlay border border-line-strong bg-surface shadow-ds3 overflow-hidden"
         >
           <!-- 输入区 -->

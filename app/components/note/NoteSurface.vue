@@ -97,7 +97,9 @@ const draftMinutes = computed(() => Math.max(1, Math.round(draft.value.length / 
       @retry="emit('retry-load')"
     />
 
-    <ArticleReader v-else-if="note && !editing" :note="note" :breadcrumb="breadcrumb" :header="header" />
+    <Transition v-else-if="note && !editing" name="note-swap" mode="out-in">
+      <ArticleReader :key="note.slug" :note="note" :breadcrumb="breadcrumb" :header="header" />
+    </Transition>
 
     <ClientOnly v-else-if="editing">
       <NoteEditor

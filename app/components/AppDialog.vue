@@ -46,12 +46,7 @@ const widthOf = computed(() => {
 
 <template>
   <Teleport to="body">
-    <Transition
-      enter-active-class="transition duration-micro ease-dawn"
-      enter-from-class="opacity-0"
-      leave-active-class="transition duration-micro ease-dawn"
-      leave-to-class="opacity-0"
-    >
+    <Transition name="dialog-pop">
       <div
         v-if="open"
         class="fixed inset-0 flex items-end sm:items-center justify-center sm:p-6 bg-[color-mix(in_srgb,var(--ink)_38%,transparent)]"

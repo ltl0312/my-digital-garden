@@ -279,14 +279,16 @@ const countFiles = (node: TreeNode): number => localFileCounts.value.get(node) ?
             <span class="text-xs font-mono text-ink-3 tabular-nums px-1.5 rounded-full bg-surface-3">{{ countFiles(node) }}</span>
           </div>
 
-          <div v-if="isExpanded(pathOf(node))" class="mt-0.5 ml-2.5 pl-2.5 border-l border-line">
-            <FileTree
-              :nodes="node.children || []"
-              :query="query"
-              :current-slug="currentSlug"
-              :base="pathOf(node)"
-            />
-          </div>
+          <Transition name="tree-expand">
+            <div v-if="isExpanded(pathOf(node))" class="mt-0.5 ml-2.5 pl-2.5 border-l border-line">
+              <FileTree
+                :nodes="node.children || []"
+                :query="query"
+                :current-slug="currentSlug"
+                :base="pathOf(node)"
+              />
+            </div>
+          </Transition>
         </div>
 
         <!-- 文件 -->

@@ -51,12 +51,20 @@ watch(revealSlug, (val) => {
   if (val) sidebarOpen.value = true
 })
 
-// 路由切换时窄屏自动收起抽屉和 FAB 菜单
+// 路由切换时窄屏自动收起抽屉和 FAB 菜单，并平滑复位主区滚动位置（仅 path 变化时）
 watch(
   () => route.fullPath,
   () => {
     fabOpen.value = false
     if (isNarrow.value) sidebarOpen.value = false
+  }
+)
+watch(
+  () => route.path,
+  () => {
+    nextTick(() => {
+      if (scrollEl.value) scrollEl.value.scrollTop = 0
+    })
   }
 )
 
@@ -156,14 +164,19 @@ onBeforeUnmount(() => {
     <!-- 10 套皮肤共用环境光/纸纹/网格背景层 -->
     <div class="skin-ambient" aria-hidden="true" />
 
-    <!-- 桌面最左侧图标栏（沉浸模式下隐去） -->
-    <RailNav
-      v-if="!isImmersive"
-      class="hidden sm:flex"
-      :sidebar-open="sidebarOpen"
-      @toggle-sidebar="sidebarOpen = !sidebarOpen"
-      @logout="logout"
-    />
+    <!-- 桌面最左侧图标栏（沉浸模式平滑收起，告别硬闪） -->
+    <div
+      class="hidden sm:flex shrink-0 h-full overflow-hidden transition-[width,opacity] duration-drawer ease-dawn"
+      :class="isImmersive ? 'w-0 opacity-0 pointer-events-none' : 'w-[var(--rail-w)] opacity-100'"
+      :inert="isImmersive"
+    >
+      <RailNav
+        class="flex shrink-0"
+        :sidebar-open="sidebarOpen"
+        @toggle-sidebar="sidebarOpen = !sidebarOpen"
+        @logout="logout"
+      />
+    </div>
 
     <!-- 右侧主骨架：顶栏 +（侧栏 / 工作台中栏 / 主滚动区）+ 手机底栏 -->
     <div class="flex-1 min-w-0 h-full flex flex-col relative">

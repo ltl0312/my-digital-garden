@@ -213,7 +213,9 @@ export async function processMarkdownFile(filePath: string): Promise<boolean> {
     // v6：渲染前清洗（markdown-sanitize.ts）——① 表格行内代码跨度里的裸 `|` 转义成 \|，
     //     否则整行被切断、反引号原样显示；② 代码跨度内的 `$` 与落单/跨段假配对的 `$`
     //     换成占位符，避免 remark-math 把正文当行内公式整段吞掉（渲染后原样还原）
-    const RENDER_VERSION = 6
+    // v7：Shiki 升级为 light(github-light) / dark(nord) 双主题（defaultColor: false），
+    //     消除亮色模式下暗色代码块或浅底浅字问题
+    const RENDER_VERSION = 7
     const metaWithRv = { ...frontmatter, __rv: RENDER_VERSION }
     try {
       const existing = await prisma.note.findUnique({

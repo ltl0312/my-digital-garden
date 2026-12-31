@@ -43,16 +43,8 @@ html[data-app="v2"] .minimal-header::before {
   }
 }
 
-/* ---- 主区进出场：路由切换时内容轻微上行淡入 -------------------------------
-   只作用于 main 的直接子节点（= 页面根组件），不会传染到页面内部的动画。 */
-html[data-app="v2"] main[data-scroll-root] > * {
-  animation: v2-page-in 220ms var(--ease) both;
-}
-
-@keyframes v2-page-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
-}
+/* 路由转场已统一交由 nuxt.config.ts pageTransition(.page-fade) 与 NoteSurface(.note-swap) 控制，
+   避免与 main > * 动画叠加造成双闪。 */
 
 /* ---- 换篇进度条：换篇时旧正文留着，只在顶部给一条 2px 流动指示 ---------- */
 html[data-app="v2"] .v2-progress-bar {

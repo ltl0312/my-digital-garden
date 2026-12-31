@@ -33,11 +33,13 @@ describe('Task 2: Shiki 双主题与排版层叠', () => {
     expect(html).toContain('--shiki-dark:')
   })
 
-  it('main.css 包含全断点 table/katex-display 溢出保护与 Shiki 双主题映射，且不再于 @layer base 覆写 .font-serif', () => {
+  it('main.css 区分存量单主题 nord 与新版双主题 shiki-themes，确保亮色下绝不出现浅底浅字', () => {
     const css = readFileSync(resolve(ROOT, 'app/assets/css/main.css'), 'utf8')
     expect(css).toContain('.prose .katex-display')
-    expect(css).toContain('--shiki-light-bg')
-    expect(css).toContain('--shiki-dark-bg')
+    expect(css).toContain('.prose pre.shiki:not(.shiki-themes)')
+    expect(css).toContain('.prose pre.shiki.shiki-themes')
+    expect(css).toContain('var(--shiki-light')
+    expect(css).toContain('var(--shiki-dark')
     const baseLayer = css.match(/@layer base\s*\{[\s\S]*?\n\}/)?.[0] ?? ''
     expect(baseLayer).not.toContain('.font-serif')
   })

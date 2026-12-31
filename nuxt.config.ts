@@ -7,6 +7,7 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
   app: {
+    pageTransition: { name: 'page-fade', mode: 'out-in' },
     head: {
       meta: [
         // 显式声明（Nuxt 本会注入一份，这里为了可审计 + 打开 safe-area）：
