@@ -48,9 +48,9 @@ useHead({
 </script>
 
 <template>
-  <AppShell>
+  <ShellAppShell>
     <slot />
-  </AppShell>
+  </ShellAppShell>
 
   <!-- 全局单实例浮层：全应用仅挂载一份 -->
   <ClientOnly>

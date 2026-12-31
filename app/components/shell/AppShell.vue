@@ -207,7 +207,7 @@ onBeforeUnmount(() => {
         />
 
         <!-- 工作台中栏（仅 workbench 且非沉浸且库路由下挂载） -->
-        <WorkbenchListPane
+        <ShellWorkbenchListPane
           v-if="showWorkbenchMid"
           :current-slug="currentSlug"
           :active="showWorkbenchMid"

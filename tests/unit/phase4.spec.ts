@@ -35,7 +35,11 @@ describe('Phase 4: 预览安全、性能红线与无障碍结构断言', () => {
   it('单壳与无障碍红线：无 KeepAlive 四壳、侧栏带 inert、无静态 dlg-title、NoteRow 不再外包 NuxtLink', () => {
     const layout = readFileSync(resolve(ROOT, 'app/layouts/default.vue'), 'utf8')
     expect(layout).not.toContain('<KeepAlive>')
+    expect(layout).toContain('<ShellAppShell>')
     expect(layout).toContain('<CommandCenter')
+
+    const shell = readFileSync(resolve(ROOT, 'app/components/shell/AppShell.vue'), 'utf8')
+    expect(shell).toContain('<ShellWorkbenchListPane')
 
     const sidebar = readFileSync(resolve(ROOT, 'app/components/shell/ShellSidebar.vue'), 'utf8')
     expect(sidebar).toContain(':inert="!open"')
